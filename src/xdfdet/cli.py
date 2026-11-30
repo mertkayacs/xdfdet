@@ -47,8 +47,10 @@ def cmd_predict(args):
 
 
 def cmd_crop(args):
-    from .video import crop_faces, write_video
     src, dst = Path(args.src), Path(args.dst)
+    if not src.is_dir():
+        raise SystemExit(f"crop: source is not an existing directory: {src}")
+    from .video import crop_faces, write_video
     videos = sorted(src.rglob("*.mp4"))
     for i, path in enumerate(videos, 1):
         target = dst / path.relative_to(src)
