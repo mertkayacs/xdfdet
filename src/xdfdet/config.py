@@ -59,3 +59,5 @@ CONFIGS = {
     "aug-cutout-black": Config("standard", "black"),
     "aug-cutout-white": Config("standard", "white"),
 }
+
+RELEASED = [name for name in CONFIGS if name != "aug-intense"]  # that checkpoint was lost

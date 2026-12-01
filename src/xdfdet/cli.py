@@ -9,7 +9,7 @@ from pathlib import Path
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
-from .config import CONFIGS  # noqa: E402
+from .config import CONFIGS, RELEASED  # noqa: E402
 
 DEFAULT_MODEL = "aug-cutout-black"
 
@@ -89,7 +89,7 @@ def cmd_analyze(args):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="xdfdet", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
-    models = f"a released name ({', '.join(CONFIGS)}) or a .keras file"
+    models = f"a released name ({', '.join(RELEASED)}) or a .keras file"
 
     s = sub.add_parser("predict", help="score one video and optionally save a Grad-CAM overlay")
     s.add_argument("video")
