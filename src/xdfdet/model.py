@@ -8,10 +8,9 @@ from pathlib import Path
 import keras
 import tensorflow as tf
 
-from .config import CONFIGS, IMG_SIZE, SEQ_LEN
+from .config import CONFIGS, IMG_SIZE, RELEASED, SEQ_LEN
 
 HUB_REPO = "mertkayacs/xdfdet"
-RELEASED = [name for name in CONFIGS if name != "aug-intense"]  # that checkpoint was lost
 WEIGHTS_FILE = "model.weights.h5"  # the weights inside every .keras archive
 IMAGENET_STDDEV = (0.229, 0.224, 0.225)  # keras.applications.efficientnet.IMAGENET_STDDEV_RGB
 
