@@ -340,7 +340,23 @@ xdfdet analyze --data faces/ --model aug-cutout-black.keras --out regions.json
 ```sh
 git clone https://github.com/mertkayacs/xdfdet && cd xdfdet
 pip install -e ".[test]"
+```
+
+For CLI contributions, run the focused tests first. They cover checkpoint help and crop-source validation and need neither the FaceForensics++ dataset nor a GPU:
+
+```sh
+pytest -q tests/test_cli_help.py tests/test_crop_cli.py
+```
+
+Run the full test suite separately. Some landmark tests download dlib’s predictor on first use and cache it under `XDFDET_CACHE` (if set) or `~/.cache/xdfdet`:
+
+```sh
 pytest
+```
+
+To draw the method figures:
+
+```sh
 python scripts/make_figures.py docs/figures
 ```
 
