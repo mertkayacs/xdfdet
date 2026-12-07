@@ -39,6 +39,10 @@
 
 xdfdet is an open-source toolkit for explainable deepfake video detection. It scores a face video as real or manipulated with one of eight EfficientNet-B4 models trained on FaceForensics++, and saves a Grad-CAM heatmap with the activation measured in eight facial regions. The code accompanies Mert Kaya's MSc thesis at TED University and the IEEE UBMK 2026 paper he wrote with Venera Adanova, which compare nine training setups of data augmentation and cutout on accuracy, calibration and attention. A command line covers prediction, face cropping, training, evaluation and region analysis, and the weights download from Hugging Face on first use.
 
+<p align="center">
+  <a href="https://github.com/mertkayacs/xdfdet/graphs/contributors"><img src="https://contrib.rocks/image?repo=mertkayacs/xdfdet" alt="Avatars of the people who contributed to xdfdet"></a>
+</p>
+
 ---
 
 ## Why xdfdet
