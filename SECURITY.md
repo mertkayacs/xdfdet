@@ -13,3 +13,7 @@ This policy covers the code in this repository: the `xdfdet` package, its comman
 ## Supported versions
 
 Fixes go to the `main` branch. The repository has no release branches.
+
+## Suspicious comments
+
+If you see a comment that asks you to run a command, download a file, or visit a shortened link, do not follow it. Report it with **Report content** on the comment, or tell me through **Report a vulnerability**. Comments like that are removed automatically.
