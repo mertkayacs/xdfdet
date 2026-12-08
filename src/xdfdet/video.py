@@ -1,9 +1,23 @@
 """Reading frames, ImageNet normalization, and the MTCNN face-crop step."""
 
+from pathlib import Path
+
 import cv2
 import numpy as np
 
 from .config import CROP_FRAMES, IMG_SIZE, MEAN, SEQ_LEN, STD
+
+
+class VideoNotFound(OSError):
+    """The video path does not exist."""
+
+    def __init__(self, path):
+        self.path = str(path)
+        super().__init__(f"video not found: {self.path}")
+
+
+class VideoUnreadable(ValueError):
+    """The path exists but no frame could be read from it."""
 
 
 def frame_indices(total, count=SEQ_LEN, step=2):
@@ -91,6 +105,8 @@ def read_evenly(path, count):
     Reads forward through the video: seeking to each frame gives the same pixels
     but costs about ten times as long on H.264 files.
     """
+    if not Path(path).exists():
+        raise VideoNotFound(path)
     cap = cv2.VideoCapture(str(path))
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     wanted = np.bincount(np.linspace(0, max(0, total - 1), count, dtype=int))  # repeats on short clips
@@ -103,6 +119,8 @@ def read_evenly(path, count):
             if ok:
                 frames += [cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)] * int(times)
     cap.release()
+    if not frames:
+        raise VideoUnreadable(f"could not read frames from {path}")
     return frames
 
 
