@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  python:
+    permissions:
+      contents: read
+    uses: mertkayacs/.github/.github/workflows/ci-python.yml@a5eadf9026ec912cb0e6f04b280f800c058ba551 # v2
+    with:
+      python-versions: '["3.11", "3.12", "3.13"]'
+      install: python -m pip install -e ".[test]"
+      test: python -m pytest -q
+      ruff: true
+      allow-test-failure: true
+      allow-lint-failure: true
