@@ -9,6 +9,16 @@ updates:
     commit-message:
       prefix: "chore"
       include: scope
+    # Pinned ML packages: inference is tied to these versions, and albumentations/albucore must stay compatible.
+    ignore:
+      - dependency-name: tensorflow
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: keras
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: albumentations
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: albucore
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       pip-minor-patch:
         patterns: ["*"]
