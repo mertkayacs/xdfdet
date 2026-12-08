@@ -1,0 +1,7 @@
+# Default owner for everything in this repository.
+* @mertkayacs
+
+# CI, release and dependency configuration need an explicit owner review.
+/.github/ @mertkayacs
+/.github/workflows/ @mertkayacs
+/pyproject.toml @mertkayacs
