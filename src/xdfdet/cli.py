@@ -38,11 +38,15 @@ def cmd_predict(args):
         import cv2
         cam = video_gradcam(model, seq)
         mid = frames[len(frames) // 2]
-        cv2.imwrite(str(args.gradcam), cv2.cvtColor(overlay(mid, cam), cv2.COLOR_RGB2BGR))
+        out_path = Path(args.gradcam)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        if not cv2.imwrite(str(out_path), cv2.cvtColor(overlay(mid, cam), cv2.COLOR_RGB2BGR)):
+            print(f"predict: could not write Grad-CAM overlay to {out_path}", file=sys.stderr)
+            raise SystemExit(1)
         points = landmarks(mid)
         if points is not None:
             out["regions"] = {k: round(v, 1) for k, v in region_scores(cam, points).items()}
-        out["gradcam"] = str(args.gradcam)
+        out["gradcam"] = str(out_path)
     print(json.dumps(out, indent=2))
 
 
