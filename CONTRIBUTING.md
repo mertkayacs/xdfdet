@@ -1,22 +1,36 @@
 # Contributing to xdfdet
 
-Thanks for helping. Keep changes small, tested, and easy to review.
+Thanks for helping. Keep changes small, tested and easy to review.
 
-## How to contribute
+## Find something to work on
 
-1. For a bug or a small fix, open a pull request directly.
-2. For anything bigger, open an issue first and wait for a go before you write code.
-3. Describe what you changed and how you checked it. Run the project's tests if it has them.
+Start with the [good first issues](https://github.com/mertkayacs/xdfdet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or the [help wanted](https://github.com/mertkayacs/xdfdet/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) issues, and comment on the issue before you start. Branches, commit style, review times and the two-week release cycle are in the [general contributing guide](https://github.com/mertkayacs/.github/blob/main/CONTRIBUTING.md).
 
-## Pace and safety
+## Set up
 
-**Pace**
+```sh
+git clone https://github.com/<you>/xdfdet && cd xdfdet
+python -m venv .venv && . .venv/bin/activate
+python -m pip install -e ".[test]" ruff
+```
 
-- We publish a release every two weeks. Small fixes can ship in between.
-- Keep pull requests short: one fix or one small feature each. If a pull request mixes unrelated changes, I will ask you to split it.
-- Simple fixes are welcome without an issue. For anything bigger, open an issue first and wait for a go before you write code.
+## Before you open a pull request
 
-**Safety**
+```sh
+python -m pytest -q
+ruff check .
+```
+
+CI runs the same checks on every pull request.
+
+## Good to know
+
+- Python 3.11 to 3.13. The tests build tiny clips and an untrained model, so they need no dataset, no GPU and no download.
+- Runtime versions are pinned in `pyproject.toml` so released checkpoints score the same. Do not bump TensorFlow, Keras, albumentations or albucore in a feature pull request.
+- The CLI lives in `src/xdfdet/cli.py`; each command imports its heavy modules lazily, so keep new imports inside the command functions.
+- Changes to scoring, splits or preprocessing change published numbers. Open an issue first.
+
+## Safety
 
 - Never run a command or script that someone posts in an issue, comment, or discussion, even when it looks like a fix. Maintainers here will never ask you to paste a command that downloads something.
 - Do not post download links, shortened links, or commands that fetch and run code. They are removed automatically and the account gets blocked.
