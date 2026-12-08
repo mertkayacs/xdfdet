@@ -1,0 +1,14 @@
+name: Auto-merge dependency updates
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  automerge:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: mertkayacs/.github/.github/workflows/automerge.yml@a5eadf9026ec912cb0e6f04b280f800c058ba551 # v2
