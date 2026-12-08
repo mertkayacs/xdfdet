@@ -13,10 +13,10 @@ requires-python = ">=3.11,<3.14"
 # Pin runtime versions so model inference remains reproducible.
 # Keras 3.15.1 has the Keras security fixes. load_model builds the architecture in code and reads only the weights.
 dependencies = [
-    "tensorflow==2.21.0",
-    "keras==3.15.1",
+    "tensorflow==2.22.0",
+    "keras==3.16.0",
     "albumentations==1.4.24",
-    "albucore==0.0.23",
+    "albucore==0.3.13",
     "opencv-python-headless==4.14.0.94",
     "scikit-image>=0.24",
     "scikit-learn>=1.4",
