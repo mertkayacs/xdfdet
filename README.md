@@ -15,6 +15,7 @@
 <p align="center">
   <a href="pyproject.toml"><img alt="Version 1.0.2" src="https://img.shields.io/badge/version-1.0.2-8A6D3B?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square"></a>
+  <a href="https://github.com/mertkayacs/xdfdet/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mertkayacs/xdfdet/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <img alt="TensorFlow 2.21 and Keras 3.15" src="https://img.shields.io/badge/TensorFlow%202.21%20%2B%20Keras%203.15-FF6F00?style=flat-square&logo=tensorflow&logoColor=white">
   <a href="https://huggingface.co/mertkayacs/xdfdet"><img alt="Eight released models on Hugging Face" src="https://img.shields.io/badge/models-8%20on%20Hugging%20Face-1E2A38?style=flat-square"></a>
   <a href="https://doi.org/10.1109/UBMK71847.2026.11745298"><img alt="Paper: IEEE UBMK 2026" src="https://img.shields.io/badge/paper-IEEE%20UBMK%202026-00629B?style=flat-square"></a>
@@ -368,10 +369,14 @@ python scripts/make_figures.py docs/figures
 
 Issues and pull requests are welcome. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
+New here? Pick an issue labelled [good first issue](https://github.com/mertkayacs/xdfdet/labels/good%20first%20issue) or [help wanted](https://github.com/mertkayacs/xdfdet/labels/help%20wanted) and read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
 If xdfdet is useful to you, a ⭐ helps other people find it.
 
 ## License
 
 [MIT](LICENSE) for the code. The model weights are CC BY-NC 4.0 under the FaceForensics++ terms. The FaceForensics++ frames in `docs/figures/thesis-*` come from the thesis (CC BY 4.0), and the portrait in the package figures is Pexels photo 10349430 under the Pexels license. Photos behind the screenshots are credited in [docs/assets/readme/CREDITS.md](docs/assets/readme/CREDITS.md). xdfdet is an [Eschatia Labs](https://eschatialabs.com/?utm_source=github&utm_medium=readme&utm_campaign=xdfdet-repo&utm_content=lab-link) project by [Mert Kaya](https://mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=xdfdet-repo&utm_content=author-link). Eschatia Labs is an independent, non-profit open-source AI research lab.
+
+**More from [Mert Kaya](https://mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=xdfdet-repo&utm_content=more-from) and [Eschatia Labs](https://eschatialabs.com/?utm_source=github&utm_medium=readme&utm_campaign=xdfdet-repo&utm_content=more-from):** [Deixis](https://github.com/EschatiaLabs/Deixis), [ReevesAgents](https://github.com/mertkayacs/reevesagents), [postkitty](https://github.com/mertkayacs/postkitty), [Ultra Mod](https://github.com/mertkayacs/ultramod), [JevAlt](https://github.com/mertkayacs/jevalt).
 
 [![views](https://hits.sh/github.com/mertkayacs/xdfdet.svg?view=today-total&style=flat-square&label=views&color=8A6D3B&labelColor=1E2A38)](https://xdfdet.mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=xdfdet-repo&utm_content=views-badge)
