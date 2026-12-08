@@ -1,12 +1,12 @@
 # Release train: keeps the release pull request current and ships it every
-# second week (week a, Wednesday 07:00 UTC). See mertkayacs/.github RELEASES.md.
+# second week (week a, Tuesday 07:00 UTC). See mertkayacs/.github RELEASES.md.
 name: release-please
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 7 * * 3"
+    - cron: "0 7 * * 2"
   workflow_dispatch:
     inputs:
       action:
