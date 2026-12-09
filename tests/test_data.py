@@ -18,3 +18,22 @@ def test_split_is_seeded_and_disjoint():
     train, val, test = a
     assert (len(train), len(val), len(test)) == (70, 15, 15)
     assert not set(train) & set(val) | set(train) & set(test) | set(val) & set(test)
+
+
+def test_splits_exit_with_a_clear_message_when_data_is_wrong(tmp_path, capsys):
+    import argparse
+
+    import pytest
+
+    from xdfdet.cli import _splits
+
+    missing = tmp_path / "nope"
+    with pytest.raises(SystemExit) as err:
+        _splits(argparse.Namespace(data=str(missing), seed=42))
+    assert "not found" in str(err.value) and str(missing) in str(err.value)
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(SystemExit) as err:
+        _splits(argparse.Namespace(data=str(empty), seed=42))
+    assert str(empty) in str(err.value) and "<data>/000.mp4" in str(err.value)

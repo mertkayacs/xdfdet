@@ -16,7 +16,17 @@ DEFAULT_MODEL = "aug-cutout-black"
 
 def _splits(args):
     from .data import pair_videos, split_pairs
-    return split_pairs(pair_videos(args.data), seed=args.seed)
+    root = Path(args.data)
+    if not root.is_dir():
+        sys.exit(f"error: --data folder not found: {root}")
+    pairs = pair_videos(root)
+    if not pairs:
+        sys.exit(
+            f"error: no real/fake video pairs found in {root}. Expected face-cropped clips "
+            "(see `xdfdet crop`): real videos as <data>/000.mp4 and fakes as "
+            "<data>/<Manipulation>/000_003.mp4, named <real id>_<source id>."
+        )
+    return split_pairs(pairs, seed=args.seed)
 
 
 def cmd_predict(args):
