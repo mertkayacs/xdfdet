@@ -11,3 +11,12 @@ def test_predict_end_to_end(clip_tree, tmp_path, capsys):
     out = json.loads(capsys.readouterr().out)
     assert 0 <= out["real_probability"] <= 1 and out["verdict"] in ("real", "fake")
     assert (tmp_path / "cam.png").exists() and len(out["regions"]) == 8
+
+
+def test_predict_gradcam_creates_the_missing_folder(clip_tree, tmp_path, capsys):
+    model = tmp_path / "m.keras"
+    build_model(backbone_weights=None).save(model)
+    target = tmp_path / "missing" / "cam.png"
+    main(["predict", str(clip_tree / "000.mp4"), "--model", str(model), "--gradcam", str(target)])
+    out = json.loads(capsys.readouterr().out)
+    assert target.exists() and out["gradcam"] == str(target)
