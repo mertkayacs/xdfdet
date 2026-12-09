@@ -1,3 +1,6 @@
+import pytest
+
+from xdfdet.cli import _splits
 from xdfdet.data import pair_videos, split_pairs
 
 
@@ -18,3 +21,38 @@ def test_split_is_seeded_and_disjoint():
     train, val, test = a
     assert (len(train), len(val), len(test)) == (70, 15, 15)
     assert not set(train) & set(val) | set(train) & set(test) | set(val) & set(test)
+
+
+def _split_error(data):
+    class Args:
+        seed = 42
+    Args.data = str(data)
+    with pytest.raises(SystemExit) as exc:
+        _splits(Args)
+    assert exc.value.code != 0
+    return str(exc.value.code)
+
+
+def test_splits_reports_a_missing_folder(tmp_path):
+    message = _split_error(tmp_path / "nope")
+    assert "does not exist" in message
+    assert str((tmp_path / "nope").resolve()) in message
+
+
+def test_splits_reports_a_file_instead_of_a_folder(tmp_path):
+    clip = tmp_path / "000.mp4"
+    clip.write_bytes(b"")
+    assert "is a file" in _split_error(clip)
+
+
+def test_splits_reports_a_folder_without_pairs(tmp_path):
+    (tmp_path / "video.mp4").write_bytes(b"")
+    message = _split_error(tmp_path)
+    assert "found no real/fake video pairs" in message
+    assert "video.mp4" in message
+    assert "<Manipulation>/000_003.mp4" in message
+
+
+def test_splits_reports_an_empty_folder(tmp_path):
+    message = _split_error(tmp_path)
+    assert "no files" in message
