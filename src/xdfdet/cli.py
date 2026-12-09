@@ -15,8 +15,21 @@ DEFAULT_MODEL = "aug-cutout-black"
 
 
 def _splits(args):
+    import inspect
+
     from .data import pair_videos, split_pairs
-    return split_pairs(pair_videos(args.data), seed=args.seed)
+    root = Path(args.data).resolve()
+    if not root.exists():
+        sys.exit(f"error: --data folder {root} does not exist.")
+    if not root.is_dir():
+        sys.exit(f"error: --data {root} is a file, not a folder produced by `xdfdet crop`.")
+    pairs = pair_videos(root)
+    if not pairs:
+        found = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+        seen = ", ".join(found[:5]) + (", ..." if len(found) > 5 else "") if found else "no files"
+        sys.exit(f"error: found no real/fake video pairs in {root} (it holds {seen}).\n"
+                 f"{inspect.getdoc(pair_videos)}")
+    return split_pairs(pairs, seed=args.seed)
 
 
 def cmd_predict(args):
