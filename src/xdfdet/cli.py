@@ -10,6 +10,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
 from .config import CONFIGS, RELEASED  # noqa: E402
+from .video import VideoNotFound  # noqa: E402
 
 DEFAULT_MODEL = "aug-cutout-black"
 
@@ -27,6 +28,8 @@ def cmd_predict(args):
     from .model import load_model, video_score
     from .video import crop_faces, frame_indices, normalize
 
+    if not Path(args.video).exists():
+        raise VideoNotFound(args.video)
     crops = crop_faces(args.video)
     frames = [crops[i] for i in frame_indices(len(crops))]
     seq = np.stack([normalize(f) for f in frames])
@@ -124,7 +127,14 @@ def main(argv=None):
             s.add_argument("--out", help="write JSON here instead of stdout")
 
     args = p.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except VideoNotFound as err:
+        print(f"{args.command}: video not found: {err.path}", file=sys.stderr)
+        raise SystemExit(1)
+    except ValueError as err:
+        print(f"{args.command}: {err}", file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

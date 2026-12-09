@@ -49,3 +49,23 @@ def test_crop_faces_without_face(tmp_path):
     write_clip(tmp_path / "empty.mp4", [np.full((224, 224, 3), 128, np.uint8)] * 8)
     with pytest.raises(ValueError):
         crop_faces(tmp_path / "empty.mp4", frames=4)
+
+
+def test_read_evenly_missing_path(tmp_path):
+    from xdfdet.video import VideoNotFound
+    with pytest.raises(VideoNotFound):
+        read_evenly(tmp_path / "missing.mp4", 4)
+
+
+def test_read_evenly_unreadable_file(tmp_path):
+    from xdfdet.video import VideoUnreadable
+    bad = tmp_path / "bad.mp4"
+    bad.write_bytes(b"this is not a video")
+    with pytest.raises(VideoUnreadable):
+        read_evenly(bad, 4)
+
+
+def test_crop_faces_missing_path(tmp_path):
+    from xdfdet.video import VideoNotFound
+    with pytest.raises(VideoNotFound):
+        crop_faces(tmp_path / "missing.mp4", frames=4)

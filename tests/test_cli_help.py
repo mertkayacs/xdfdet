@@ -25,3 +25,24 @@ def test_train_still_accepts_aug_intense(monkeypatch):
     main(["train", "--data", "clips", "--config", "aug-intense", "--out", "model.keras"])
 
     assert args_seen[0].config == "aug-intense"
+
+
+def test_predict_missing_video_reports_cleanly(tmp_path, capsys):
+    missing = tmp_path / "missing.mp4"
+    with pytest.raises(SystemExit) as exc:
+        main(["predict", str(missing)])
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert f"predict: video not found: {missing}" in err
+    assert "Traceback" not in err
+
+
+def test_predict_unreadable_video_reports_cleanly(tmp_path, capsys):
+    bad = tmp_path / "bad.mp4"
+    bad.write_bytes(b"this is not a video")
+    with pytest.raises(SystemExit) as exc:
+        main(["predict", str(bad)])
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert f"predict: could not read frames from {bad}" in err
+    assert "Traceback" not in err
