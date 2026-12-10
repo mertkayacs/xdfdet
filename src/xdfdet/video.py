@@ -90,8 +90,8 @@ def _align_and_crop(frame, box, left_eye, right_eye, size, margin):
     rotated = cv2.warpAffine(frame, cv2.getRotationMatrix2D((cx, cy), angle, 1.0),
                              (frame.shape[1], frame.shape[0]), borderMode=cv2.BORDER_REFLECT)
     half = max(w, h) * (1 + margin) / 2
-    x0, y0 = int(round(cx - half)), int(round(cy - half))
-    x1, y1 = int(round(cx + half)), int(round(cy + half))
+    x0, y0 = round(cx - half), round(cy - half)
+    x1, y1 = round(cx + half), round(cy + half)
     pad = max(0, -x0, -y0, x1 - frame.shape[1], y1 - frame.shape[0])
     if pad:
         rotated = cv2.copyMakeBorder(rotated, pad, pad, pad, pad, cv2.BORDER_REFLECT)

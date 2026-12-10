@@ -40,6 +40,7 @@ def face_probe():
     """Two 12-frame sequences of a public-domain NASA portrait (scikit-image), normalized."""
     import cv2
     from skimage import data
+
     from xdfdet.video import normalize
     face = cv2.resize(np.ascontiguousarray(data.astronaut()[20:240, 120:340]), (224, 224))
     dim = np.clip(face.astype(int) * 0.6 + 40, 0, 255).astype(np.uint8)

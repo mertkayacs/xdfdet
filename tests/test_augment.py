@@ -1,5 +1,5 @@
-import numpy as np
 import cv2
+import numpy as np
 
 from xdfdet import augment
 from xdfdet.landmarks import REGIONS, landmarks

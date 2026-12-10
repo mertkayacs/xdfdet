@@ -12,7 +12,7 @@ PREDICTOR_URL = "https://dlib.net/files/shape_predictor_68_face_landmarks.dat.bz
 
 # Index ranges of the 68-point scheme. Left/right follow dlib's numbering.
 REGIONS = {
-    "jaw": range(0, 17),
+    "jaw": range(17),
     "left_eyebrow": range(17, 22),
     "right_eyebrow": range(22, 27),
     "nose": range(27, 36),

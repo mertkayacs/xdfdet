@@ -1,11 +1,17 @@
+import cv2
 import numpy as np
 import pytest
-
 from conftest import write_clip
-import cv2
 
-from xdfdet.video import (crop_faces, denormalize, frame_indices, normalize, read_evenly, read_frames,
-                          read_pair)
+from xdfdet.video import (
+    crop_faces,
+    denormalize,
+    frame_indices,
+    normalize,
+    read_evenly,
+    read_frames,
+    read_pair,
+)
 
 
 def test_frame_sampling_matches_original_runs():

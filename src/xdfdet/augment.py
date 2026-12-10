@@ -9,8 +9,14 @@ from skimage.metrics import structural_similarity
 
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")  # albumentations checks PyPI on import otherwise
 
-from .config import (AUGMENT_LEVELS, MAX_AREA_RATIO, MIN_AREA_RATIO, SSIM_BIN, STAR_MAX_R,
-                     STAR_MIN_R)
+from .config import (
+    AUGMENT_LEVELS,
+    MAX_AREA_RATIO,
+    MIN_AREA_RATIO,
+    SSIM_BIN,
+    STAR_MAX_R,
+    STAR_MIN_R,
+)
 
 
 def ssim_difference(real, fake):
@@ -98,9 +104,17 @@ def star_polygon(h, w, min_r=STAR_MIN_R, max_r=STAR_MAX_R, points=5):
 
 def augmentations(level):
     """Albumentations pipeline for a level in AUGMENT_LEVELS. Applied frame by frame."""
-    from albumentations import (Compose, FancyPCA, GaussianBlur, GaussNoise, HorizontalFlip,
-                                HueSaturationValue, OneOf, RandomBrightnessContrast,
-                                ShiftScaleRotate)
+    from albumentations import (
+        Compose,
+        FancyPCA,
+        GaussianBlur,
+        GaussNoise,
+        HorizontalFlip,
+        HueSaturationValue,
+        OneOf,
+        RandomBrightnessContrast,
+        ShiftScaleRotate,
+    )
     noise, blur, color, geo = AUGMENT_LEVELS[level]
     return Compose([
         GaussNoise(p=noise),

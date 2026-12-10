@@ -6,7 +6,15 @@ import numpy as np
 import tensorflow as tf
 
 from . import augment
-from .config import BATCH_PAIRS, P_CUTOUT, RHO_THRESH, SEED, SEQ_LEN, TRAIN_FRAME_STEP, Config
+from .config import (
+    BATCH_PAIRS,
+    P_CUTOUT,
+    RHO_THRESH,
+    SEED,
+    SEQ_LEN,
+    TRAIN_FRAME_STEP,
+    Config,
+)
 from .landmarks import landmarks
 from .video import normalize, read_pair
 
@@ -22,10 +30,11 @@ class PairSequence(tf.keras.utils.Sequence):
     (each with probability 0.5), and both get the configuration's augmentations.
     """
 
-    def __init__(self, pairs, config=Config(None, None), batch_pairs=BATCH_PAIRS,
+    def __init__(self, pairs, config=None, batch_pairs=BATCH_PAIRS,
                  shuffle=True, step=TRAIN_FRAME_STEP, seed=SEED, **kwargs):
         super().__init__(**kwargs)
-        self.pairs, self.config, self.batch_pairs = list(pairs), config, batch_pairs
+        self.pairs, self.batch_pairs = list(pairs), batch_pairs
+        self.config = Config(None, None) if config is None else config
         self.shuffle, self.step = shuffle, step
         random.seed(seed), np.random.seed(seed), tf.random.set_seed(seed)
         self.order = np.arange(len(self.pairs))
