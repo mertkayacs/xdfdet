@@ -9,8 +9,8 @@ from pathlib import Path
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
-from .config import CONFIGS, RELEASED  # noqa: E402
-from .video import VideoNotFound  # noqa: E402
+from .config import CONFIGS, RELEASED
+from .video import VideoNotFound
 
 DEFAULT_MODEL = "aug-cutout-black"
 

@@ -6,7 +6,13 @@ import pytest
 
 from xdfdet import load_model
 from xdfdet.evaluate import metrics
-from xdfdet.explain import case_of, gradcam, region_scores, spread_across_regions, video_gradcam
+from xdfdet.explain import (
+    case_of,
+    gradcam,
+    region_scores,
+    spread_across_regions,
+    video_gradcam,
+)
 from xdfdet.landmarks import landmarks
 from xdfdet.model import build_model, video_loss
 
@@ -67,7 +73,9 @@ def test_load_model_reads_only_the_weights(tmp_path, face):
 
 
 def test_load_model_downloads_no_backbone_weights(tmp_path, monkeypatch):
-    from keras.src.utils import file_utils  # the module keras.applications downloads through
+    from keras.src.utils import (
+        file_utils,  # the module keras.applications downloads through
+    )
     path = tmp_path / "saved.keras"
     build_model(seq_len=12, backbone_weights=None).save(path)
 

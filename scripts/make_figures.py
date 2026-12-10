@@ -21,7 +21,7 @@ from skimage import data
 from xdfdet import augment, load_model
 from xdfdet.explain import overlay, region_scores, video_gradcam
 from xdfdet.landmarks import REGIONS, landmarks
-from xdfdet.video import frame_indices, normalize
+from xdfdet.video import normalize
 
 SIZE = 448
 GOLD = (196, 167, 114)

@@ -1,8 +1,14 @@
 """Test-set scoring with the four metrics reported in the paper."""
 
 import numpy as np
-from sklearn.metrics import (accuracy_score, average_precision_score, brier_score_loss, f1_score,
-                             log_loss, roc_auc_score)
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    brier_score_loss,
+    f1_score,
+    log_loss,
+    roc_auc_score,
+)
 
 from .config import EVAL_FRAME_STEP
 from .model import video_score
