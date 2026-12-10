@@ -154,6 +154,10 @@ def crop_faces(path, frames=CROP_FRAMES, size=IMG_SIZE, margin=MARGIN, detector=
 def write_video(frames, path, fps=25):
     h, w = frames[0].shape[:2]
     out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
-    for f in frames:
-        out.write(cv2.cvtColor(f, cv2.COLOR_RGB2BGR))
-    out.release()
+    try:
+        if not out.isOpened():
+            raise ValueError(f"could not open video output: {path}")
+        for f in frames:
+            out.write(cv2.cvtColor(f, cv2.COLOR_RGB2BGR))
+    finally:
+        out.release()

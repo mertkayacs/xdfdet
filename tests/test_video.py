@@ -11,6 +11,7 @@ from xdfdet.video import (
     read_evenly,
     read_frames,
     read_pair,
+    write_video,
 )
 
 
@@ -75,3 +76,26 @@ def test_crop_faces_missing_path(tmp_path):
     from xdfdet.video import VideoNotFound
     with pytest.raises(VideoNotFound):
         crop_faces(tmp_path / "missing.mp4", frames=4)
+
+
+def test_write_video_rejects_missing_parent(tmp_path):
+    target = tmp_path / "missing" / "out.mp4"
+    frame = np.zeros((32, 32, 3), np.uint8)
+    with pytest.raises(ValueError) as exc:
+        write_video([frame], target)
+    assert str(target) in str(exc.value)
+    assert not target.exists()
+
+
+def test_write_video_releases_unopened_writer(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    target = tmp_path / "out.mp4"
+    writer = Mock()
+    writer.isOpened.return_value = False
+    monkeypatch.setattr(cv2, "VideoWriter", Mock(return_value=writer))
+    with pytest.raises(ValueError) as exc:
+        write_video([np.zeros((32, 32, 3), np.uint8)], target)
+    assert str(target) in str(exc.value)
+    writer.release.assert_called_once_with()
+    writer.write.assert_not_called()
