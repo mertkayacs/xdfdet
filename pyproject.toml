@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xdfdet"
-version = "1.0.2"
+version = "1.0.3"
 description = "Frame-level deepfake detection with Grad-CAM region analysis (EfficientNet-B4, FaceForensics++)"
 readme = "README.md"
 license = "MIT"
