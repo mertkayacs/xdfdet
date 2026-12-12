@@ -1,0 +1,175 @@
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import numpy as np
+import pytest
+
+from xdfdet import cli, video
+
+
+@pytest.fixture
+def prediction_stubs(monkeypatch):
+    frame = np.zeros((16, 16, 3), dtype=np.uint8)
+    model = object()
+    load_model = Mock(return_value=model)
+    video_score = Mock(return_value=0.625)
+
+    def crop_faces(path):
+        if Path(path).name == "bad.mp4":
+            raise video.VideoUnreadable(f"could not read frames from {path}")
+        return [frame]
+
+    monkeypatch.setattr(video, "crop_faces", crop_faces)
+    monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(
+        load_model=load_model, video_score=video_score,
+    ))
+    monkeypatch.setitem(sys.modules, "xdfdet.explain", SimpleNamespace(
+        video_gradcam=lambda model, seq: None,
+        overlay=lambda frame, cam: frame,
+        region_scores=lambda cam, points: {},
+    ))
+    monkeypatch.setitem(sys.modules, "xdfdet.landmarks", SimpleNamespace(
+        landmarks=lambda frame: None,
+    ))
+    return load_model, video_score, model
+
+
+def touch(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+    return str(path)
+
+
+def test_predict_single_preserves_json(tmp_path, capsys, prediction_stubs):
+    load_model, video_score, model = prediction_stubs
+    path = touch(tmp_path / "single.mp4")
+    cam = tmp_path / "heatmap.png"
+    cli.main(["predict", path, "--gradcam", str(cam)])
+    expected = {"video": path, "model": cli.DEFAULT_MODEL, "real_probability": 0.625,
+                "verdict": "real", "gradcam": str(cam)}
+    assert capsys.readouterr().out == json.dumps(expected, indent=2) + "\n"
+    assert cam.is_file()
+    load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+    assert video_score.call_args.args[0] is model
+
+
+def test_predict_batch_keeps_order_and_continues_after_errors(tmp_path, capsys, prediction_stubs):
+    load_model, video_score, model = prediction_stubs
+    paths = [touch(tmp_path / "z.mp4"), str(tmp_path / "missing.mp4"),
+             touch(tmp_path / "bad.mp4"), touch(tmp_path / "a.mp4")]
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", *paths])
+    assert exc.value.code == 1
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["video"] for row in rows] == paths
+    assert rows[0]["verdict"] == rows[3]["verdict"] == "real"
+    assert "not found" in rows[1]["error"]
+    assert "could not read" in rows[2]["error"]
+    assert "verdict" not in rows[1] and "verdict" not in rows[2]
+    load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+    assert video_score.call_count == 2
+    assert all(call.args[0] is model for call in video_score.call_args_list)
+
+
+def test_predict_folder_and_distinct_gradcam_paths(tmp_path, capsys, prediction_stubs):
+    load_model, _, _ = prediction_stubs
+    source = tmp_path / "clips"
+    second = touch(source / "z" / "clip.MP4")
+    first = touch(source / "a" / "clip.MP4")
+    third = touch(source / "other.mov")
+    touch(source / "notes.txt")
+    (source / "folder.avi").mkdir()
+    target = tmp_path / "heatmaps"
+    cli.main(["predict", str(source), "--gradcam", str(target)])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["video"] for row in rows] == [first, third, second]
+    outputs = [Path(row["gradcam"]) for row in rows]
+    assert len(set(outputs)) == 3
+    assert all(p.parent == target and p.is_file() for p in outputs)
+    load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+
+
+def test_predict_folder_with_one_video_is_batch(tmp_path, capsys, prediction_stubs):
+    source = tmp_path / "clips"
+    path = touch(source / "single.mp4")
+    target = tmp_path / "heatmaps"
+    cli.main(["predict", str(source), "--gradcam", str(target)])
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1
+    row = json.loads(lines[0])
+    assert row["video"] == path
+    assert Path(row["gradcam"]).parent == target
+
+
+def test_predict_empty_folder_does_not_load_model(tmp_path, capsys, prediction_stubs):
+    load_model, _, _ = prediction_stubs
+    source = tmp_path / "empty"
+    source.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", str(source)])
+    assert exc.value.code == 1
+    assert "no videos" in capsys.readouterr().err
+    load_model.assert_not_called()
+
+
+def test_predict_batch_gradcam_rejects_existing_file(tmp_path, capsys, prediction_stubs):
+    load_model, _, _ = prediction_stubs
+    paths = [touch(tmp_path / "a.mp4"), touch(tmp_path / "b.mp4")]
+    output = tmp_path / "existing.png"
+    output.write_text("keep me")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", *paths, "--gradcam", str(output)])
+    assert exc.value.code == 1
+    assert "directory" in capsys.readouterr().err
+    assert output.read_text() == "keep me"
+    load_model.assert_not_called()
+
+
+def test_predict_single_missing_preserves_error(tmp_path, capsys, prediction_stubs):
+    load_model, _, _ = prediction_stubs
+    path = tmp_path / "missing.mp4"
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", str(path)])
+    assert exc.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == f"predict: video not found: {path}\n"
+    load_model.assert_not_called()
+
+
+def test_predict_batch_continues_after_gradcam_failure(tmp_path, capsys, monkeypatch, prediction_stubs):
+    import cv2
+
+    load_model, _, _ = prediction_stubs
+    first = touch(tmp_path / "a.mp4")
+    second = touch(tmp_path / "b.mp4")
+    real_write = cv2.imwrite
+
+    def write(path, image):
+        return False if "0001-" in Path(path).name else real_write(path, image)
+
+    monkeypatch.setattr(cv2, "imwrite", write)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", first, second, "--gradcam", str(tmp_path / "cams")])
+    assert exc.value.code == 1
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert "could not write Grad-CAM" in rows[0]["error"]
+    assert rows[1]["verdict"] == "real"
+    assert Path(rows[1]["gradcam"]).is_file()
+    load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+
+
+def test_predict_batch_reads_two_real_clips(clip_tree, capsys, monkeypatch, prediction_stubs):
+    load_model, video_score, _ = prediction_stubs
+    monkeypatch.setattr(video, "crop_faces", lambda path: video.read_evenly(path, 12))
+    paths = [str(clip_tree / "000.mp4"), str(clip_tree / "001.mp4")]
+    cli.main(["predict", *paths])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["video"] for row in rows] == paths
+    assert all(row["verdict"] == "real" for row in rows)
+    load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+    assert video_score.call_count == 2
+    assert all(call.args[1].shape == (12, 224, 224, 3) for call in video_score.call_args_list)
