@@ -92,14 +92,17 @@ def cmd_predict(args):
             raise ValueError("--gradcam must be a directory for batch prediction")
         gradcam_dir.mkdir(parents=True, exist_ok=True)
 
+    import cv2
+    from tensorflow.errors import OpError
+
     model = load_model(args.model)
     failed = False
     for i, name in enumerate(videos, 1):
         gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
         try:
             result = _predict_video(name, args.model, gradcam, lambda: model)
-        except Exception as err:
-            # A failed input must not stop the remaining predictions.
+        except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
+            # An input or inference failure must not stop the remaining predictions.
             result = {"video": name, "model": args.model, "error": str(err)}
             failed = True
         print(json.dumps(result), flush=True)
