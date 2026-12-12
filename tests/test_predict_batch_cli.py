@@ -4,10 +4,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import cv2
 import numpy as np
 import pytest
 
 from xdfdet import cli, video
+
+
+class InferenceError(Exception):
+    pass
 
 
 @pytest.fixture
@@ -23,6 +28,7 @@ def prediction_stubs(monkeypatch):
         return [frame]
 
     monkeypatch.setattr(video, "crop_faces", crop_faces)
+    monkeypatch.setitem(sys.modules, "tensorflow.errors", SimpleNamespace(OpError=InferenceError))
     monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(
         load_model=load_model, video_score=video_score,
     ))
@@ -141,8 +147,6 @@ def test_predict_single_missing_preserves_error(tmp_path, capsys, prediction_stu
 
 
 def test_predict_batch_continues_after_gradcam_failure(tmp_path, capsys, monkeypatch, prediction_stubs):
-    import cv2
-
     load_model, _, _ = prediction_stubs
     first = touch(tmp_path / "a.mp4")
     second = touch(tmp_path / "b.mp4")
@@ -173,3 +177,18 @@ def test_predict_batch_reads_two_real_clips(clip_tree, capsys, monkeypatch, pred
     load_model.assert_called_once_with(cli.DEFAULT_MODEL)
     assert video_score.call_count == 2
     assert all(call.args[1].shape == (12, 224, 224, 3) for call in video_score.call_args_list)
+
+
+@pytest.mark.parametrize("error_type", [RuntimeError, cv2.error, InferenceError])
+def test_predict_batch_continues_after_inference_error(tmp_path, capsys, prediction_stubs, error_type):
+    load_model, video_score, _ = prediction_stubs
+    first = touch(tmp_path / "a.mp4")
+    second = touch(tmp_path / "b.mp4")
+    video_score.side_effect = [error_type("inference failed"), 0.625]
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", first, second])
+    assert exc.value.code == 1
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert rows[0]["error"] == "inference failed"
+    assert rows[1]["verdict"] == "real"
+    load_model.assert_called_once_with(cli.DEFAULT_MODEL)
