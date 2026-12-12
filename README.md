@@ -111,6 +111,7 @@ In high-stakes settings, a detector's verdict helps only when someone can check 
 **Detection**
 
 - `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, eight region scores and a heatmap.
+- Batch prediction accepts several videos or a directory, reuses one model and emits one JSON object per video.
 - MTCNN face detection with eye alignment, 32 evenly spaced frames cropped to 224 x 224, and 12 of them per model input. The video score is the mean of the frame scores.
 - Eight released EfficientNet-B4 checkpoints, chosen with `--model`, or a `.keras` file from `xdfdet train`.
 
@@ -164,6 +165,15 @@ The first run downloads the default `aug-cutout-black` model (72 MB) from Huggin
 ```
 
 Scores of 0.5 or higher read as real. Region values are mean Grad-CAM activation from 0 to 100. Grad-CAM shows which image regions influence a prediction; it cannot prove that a video is authentic or explain how it was manipulated.
+
+To score several videos with one model load, pass multiple paths or a directory:
+
+```sh
+xdfdet predict first.mp4 second.mp4
+xdfdet predict clips/ --gradcam heatmaps/
+```
+
+Directories are searched recursively for `.mp4`, `.mov`, `.avi` and `.mkv` files (case-insensitive), in sorted path order. Explicit paths keep their argument order. Batch output is JSON Lines (one object per video); failures carry an `error` field, the remaining videos are still processed, and the command exits with status 1 if any video failed. In batch mode, `--gradcam` takes a directory. Overlays use a numbered filename such as `0001-first.mp4.png` to distinguish inputs with the same basename. A single explicit video keeps the indented JSON and PNG output path shown above.
 
 In Python, `xdfdet.RELEASED` lists the eight model names. Each model takes 12 face crops shaped `(batch, 12, 224, 224, 3)` and returns per-frame real probabilities shaped `(batch, 12, 1)`; their mean is the video score.
 
