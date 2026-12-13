@@ -105,7 +105,12 @@ def cmd_analyze(args):
     result = analyze(load_model(args.model), test, max_per_case=args.max_per_case)
     result["spread_across_regions"] = spread_across_regions(result)
     text = json.dumps(result, indent=2)
-    Path(args.out).write_text(text) if args.out else print(text)
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text)
+    else:
+        print(text)
 
 
 def main(argv=None):
