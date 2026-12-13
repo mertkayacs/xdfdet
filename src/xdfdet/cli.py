@@ -33,37 +33,81 @@ def _splits(args):
     return split_pairs(pairs, seed=args.seed)
 
 
-def cmd_predict(args):
+def _predict_video(video, model_name, gradcam, get_model):
     import numpy as np
 
     from .explain import overlay, region_scores, video_gradcam
     from .landmarks import landmarks
-    from .model import load_model, video_score
+    from .model import video_score
     from .video import crop_faces, frame_indices, normalize
 
-    if not Path(args.video).exists():
-        raise VideoNotFound(args.video)
-    crops = crop_faces(args.video)
+    if not Path(video).exists():
+        raise VideoNotFound(video)
+    crops = crop_faces(video)
     frames = [crops[i] for i in frame_indices(len(crops))]
     seq = np.stack([normalize(f) for f in frames])
-    model = load_model(args.model)
+    model = get_model()
     score = video_score(model, seq)
-    out = {"video": str(args.video), "model": args.model, "real_probability": round(score, 4),
+    out = {"video": str(video), "model": model_name, "real_probability": round(score, 4),
            "verdict": "real" if score >= 0.5 else "fake"}
-    if args.gradcam:
+    if gradcam:
         import cv2
         cam = video_gradcam(model, seq)
         mid = frames[len(frames) // 2]
-        out_path = Path(args.gradcam)
+        out_path = Path(gradcam)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         if not cv2.imwrite(str(out_path), cv2.cvtColor(overlay(mid, cam), cv2.COLOR_RGB2BGR)):
-            print(f"predict: could not write Grad-CAM overlay to {out_path}", file=sys.stderr)
-            raise SystemExit(1)
+            raise ValueError(f"could not write Grad-CAM overlay to {out_path}")
         points = landmarks(mid)
         if points is not None:
             out["regions"] = {k: round(v, 1) for k, v in region_scores(cam, points).items()}
         out["gradcam"] = str(out_path)
-    print(json.dumps(out, indent=2))
+    return out
+
+
+def cmd_predict(args):
+    from .model import load_model
+
+    paths = [Path(name) for name in args.video]
+    if len(paths) == 1 and not paths[0].is_dir():
+        result = _predict_video(args.video[0], args.model, args.gradcam,
+                                lambda: load_model(args.model))
+        print(json.dumps(result, indent=2))
+        return
+
+    extensions = {".mp4", ".mov", ".avi", ".mkv"}
+    videos = []
+    for name, path in zip(args.video, paths):
+        if path.is_dir():
+            videos.extend(str(p) for p in sorted(path.rglob("*"), key=lambda p: p.as_posix())
+                          if p.is_file() and p.suffix.lower() in extensions)
+        else:
+            videos.append(name)
+    if not videos:
+        raise ValueError("no videos found in the supplied directories")
+
+    gradcam_dir = Path(args.gradcam) if args.gradcam else None
+    if gradcam_dir is not None:
+        if gradcam_dir.exists() and not gradcam_dir.is_dir():
+            raise ValueError("--gradcam must be a directory for batch prediction")
+        gradcam_dir.mkdir(parents=True, exist_ok=True)
+
+    import cv2
+    from tensorflow.errors import OpError
+
+    model = load_model(args.model)
+    failed = False
+    for i, name in enumerate(videos, 1):
+        gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
+        try:
+            result = _predict_video(name, args.model, gradcam, lambda: model)
+        except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
+            # An input or inference failure must not stop the remaining predictions.
+            result = {"video": name, "model": args.model, "error": str(err)}
+            failed = True
+        print(json.dumps(result), flush=True)
+    if failed:
+        raise SystemExit(1)
 
 
 def cmd_crop(args):
@@ -118,10 +162,10 @@ def main(argv=None):
     sub = p.add_subparsers(dest="command", required=True)
     models = f"a released name ({', '.join(RELEASED)}) or a .keras file"
 
-    s = sub.add_parser("predict", help="score one video and optionally save a Grad-CAM overlay")
-    s.add_argument("video")
+    s = sub.add_parser("predict", help="score videos and optionally save Grad-CAM overlays")
+    s.add_argument("video", nargs="+", help="video paths or directories")
     s.add_argument("--model", default=DEFAULT_MODEL, help=models)
-    s.add_argument("--gradcam", metavar="PNG", help="where to write the Grad-CAM overlay")
+    s.add_argument("--gradcam", metavar="PATH", help="PNG for one video; directory for a batch")
     s.set_defaults(func=cmd_predict)
 
     s = sub.add_parser("crop", help="MTCNN face crops (32 frames, 224x224) for a video tree")
