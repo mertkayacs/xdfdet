@@ -29,7 +29,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: mertkayacs/.github/.github/workflows/release-train.yml@98dd9b23433514207a2f76d85378c9bb8a45791d # v2.1.2
+    uses: mertkayacs/.github/.github/workflows/release-train.yml@67885d237bc897c4136e07c502684478f170ee4e # v2.3.0
     with:
       mode: ${{ github.event_name == 'schedule' && 'train' || github.event_name == 'workflow_dispatch' && inputs.action || 'update' }}
       week: a
