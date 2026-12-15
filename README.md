@@ -20,7 +20,7 @@
   <a href="https://huggingface.co/mertkayacs/xdfdet"><img alt="Eight released models on Hugging Face" src="https://img.shields.io/badge/models-8%20on%20Hugging%20Face-1E2A38?style=flat-square"></a>
   <a href="https://doi.org/10.1109/UBMK71847.2026.11745298"><img alt="Paper: IEEE UBMK 2026" src="https://img.shields.io/badge/paper-IEEE%20UBMK%202026-00629B?style=flat-square"></a>
   <a href="https://github.com/mertkayacs/xdfdet"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/xdfdet?style=flat-square&logo=github&color=8A6D3B"></a>
-  <a href="https://github.com/EschatiaLabs/reach-totals"><img alt="Downloads across all platforms" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FEschatiaLabs%2Freach-totals%2Fmain%2Ftotals.json&query=%24.projects.xdfdet.downloads&label=downloads&style=flat-square&color=8A6D3B"></a>
+  <a href="https://huggingface.co/eschatialabs/xdfdet"><img alt="xdfdet downloads on Hugging Face" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmertkayacs%2Fmertkayacs%2Fdata%2Ftotals.json&query=%24.projects.xdfdet.byPlatform.huggingFace&label=downloads&style=flat-square&color=8A6D3B&logo=huggingface&logoColor=white"></a>
 </p>
 
 <p align="center">
