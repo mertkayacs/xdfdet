@@ -19,10 +19,10 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: mertkayacs/.github/.github/workflows/pr-guard.yml@e3bdb6104c44079f1cf391fd61437e86937fec8c # v2.2.0
+    uses: mertkayacs/.github/.github/workflows/pr-guard.yml@67885d237bc897c4136e07c502684478f170ee4e # v2.3.0
   triage:
     if: github.event_name != 'pull_request_target'
     permissions:
       issues: write
       pull-requests: write
-    uses: mertkayacs/.github/.github/workflows/triage.yml@e3bdb6104c44079f1cf391fd61437e86937fec8c # v2.2.0
+    uses: mertkayacs/.github/.github/workflows/triage.yml@67885d237bc897c4136e07c502684478f170ee4e # v2.3.0
