@@ -88,6 +88,12 @@ def load_model(name_or_path, mixed_precision=False):
         from huggingface_hub import hf_hub_download
         path = hf_hub_download(HUB_REPO, f"{name_or_path}.keras")
         kwargs["dropout"] = CONFIGS[name_or_path].dropout
+    elif not Path(name_or_path).is_file():
+        released = ", ".join(RELEASED)
+        raise FileNotFoundError(
+            f"model file not found: {name_or_path!s}. "
+            f"Released model names: {released}"
+        )
     if mixed_precision:
         keras.mixed_precision.set_global_policy("mixed_float16")
     return load_weights(build_model(backbone_weights=None, **kwargs), path)
