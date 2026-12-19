@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.1](https://github.com/mertkayacs/xdfdet/compare/v1.1.0...v1.1.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **model:** report missing model files cleanly ([#44](https://github.com/mertkayacs/xdfdet/issues/44)) ([cb8d853](https://github.com/mertkayacs/xdfdet/commit/cb8d853bd16250755570b63c8f89fcde33e12b96))
+
+
+### Documentation
+
+* **readme:** add a live downloads badge from the reach-totals feed ([#42](https://github.com/mertkayacs/xdfdet/issues/42)) ([ceead53](https://github.com/mertkayacs/xdfdet/commit/ceead531e1845a3398f7b7a8ee0743f2e15b7977))
+* **readme:** add sponsorship section ([e6aad4c](https://github.com/mertkayacs/xdfdet/commit/e6aad4ca33d928d4f3bf0e5aab52a471210afce5))
+* **readme:** describe the lab as an international lab based in Türkiye ([8700be3](https://github.com/mertkayacs/xdfdet/commit/8700be3ee3ea55ec54b0428a7b4f77a3b45cd642))
+* **readme:** link the downloads badge to its platform ([#43](https://github.com/mertkayacs/xdfdet/issues/43)) ([d33e228](https://github.com/mertkayacs/xdfdet/commit/d33e228995cce44e183fa0c07c2617b2aed51f2a))
+* **readme:** say the lab is based in Türkiye ([64eaf95](https://github.com/mertkayacs/xdfdet/commit/64eaf954a2156f8cda6a057123894fa46d342cea))
+* **readme:** shorten sponsorship note ([2a2638f](https://github.com/mertkayacs/xdfdet/commit/2a2638f8e50b9c93617a13213cac7080409e6acf))
+
 ## [1.1.0](https://github.com/mertkayacs/xdfdet/compare/v1.0.2...v1.1.0) (2026-12-13)
 
 
