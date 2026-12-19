@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3](https://github.com/mertkayacs/xdfdet/compare/v1.1.2...v1.1.3) (2026-12-19)
+
+
+### Documentation
+
+* **contributing:** welcome big pull requests ([96a8f78](https://github.com/mertkayacs/xdfdet/commit/96a8f78ee91373704ce1e21fe094a6ca691f8af1))
+
 ## [1.1.2](https://github.com/mertkayacs/xdfdet/compare/v1.1.1...v1.1.2) (2026-12-19)
 
 
