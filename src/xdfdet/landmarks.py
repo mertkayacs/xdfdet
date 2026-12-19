@@ -30,8 +30,19 @@ def predictor_path():
     path = cache / "shape_predictor_68_face_landmarks.dat"
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(PREDICTOR_URL) as r:
-            path.write_bytes(bz2.decompress(r.read()))
+        # dlib.net sometimes answers with an HTML page instead of the file, so
+        # check the bz2 magic before decompressing and retry once.
+        for _ in range(2):
+            with urllib.request.urlopen(PREDICTOR_URL) as r:
+                data = r.read()
+            if data.startswith(b"BZh"):
+                path.write_bytes(bz2.decompress(data))
+                break
+        else:
+            raise RuntimeError(
+                f"Downloaded predictor from {PREDICTOR_URL} is not a bz2 file. "
+                f"Download it manually, decompress it, and save it as {path}."
+            )
     return path
 
 
