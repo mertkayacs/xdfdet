@@ -18,7 +18,6 @@ updates:
       - dependency-name: albumentations
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: albucore
-        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       pip-minor-patch:
         patterns: ["*"]
