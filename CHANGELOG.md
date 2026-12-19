@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/mertkayacs/xdfdet/compare/v1.1.1...v1.1.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **landmarks:** retry predictor download when it is not bz2 ([#48](https://github.com/mertkayacs/xdfdet/issues/48)) ([f42ecc6](https://github.com/mertkayacs/xdfdet/commit/f42ecc62530b5c1f6611c4f9290cf72ecc93c92c))
+
 ## [1.1.1](https://github.com/mertkayacs/xdfdet/compare/v1.1.0...v1.1.1) (2026-12-19)
 
 
