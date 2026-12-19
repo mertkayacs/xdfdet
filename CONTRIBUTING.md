@@ -1,6 +1,6 @@
 # Contributing to xdfdet
 
-Thanks for helping. Keep changes small, tested and easy to review.
+Thanks for helping. Pull requests of any size are welcome, from a one-line fix to a whole feature. Keep them tested and easy to review.
 
 ## Find something to work on
 
