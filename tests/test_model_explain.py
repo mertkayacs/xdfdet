@@ -97,3 +97,15 @@ def test_backbone_keeps_the_imagenet_input_scaling():
 def test_lost_checkpoint_is_reported():
     with pytest.raises(ValueError, match="aug-intense"):
         load_model("aug-intense")
+
+
+def test_missing_local_model_fails_before_building_model(tmp_path, monkeypatch):
+    missing_path = tmp_path / "missing-model.keras"
+
+    def fail_build(*args, **kwargs):
+        pytest.fail("build_model should not be called for a missing model file")
+
+    monkeypatch.setattr("xdfdet.model.build_model", fail_build)
+
+    with pytest.raises(FileNotFoundError, match="missing-model.keras"):
+        load_model(str(missing_path))

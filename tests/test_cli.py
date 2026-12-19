@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from xdfdet.cli import main
 from xdfdet.model import build_model
 
@@ -20,3 +22,24 @@ def test_predict_gradcam_creates_the_missing_folder(clip_tree, tmp_path, capsys)
     main(["predict", str(clip_tree / "000.mp4"), "--model", str(model), "--gradcam", str(target)])
     out = json.loads(capsys.readouterr().out)
     assert target.exists() and out["gradcam"] == str(target)
+
+
+def test_predict_missing_model_reports_cleanly(clip_tree, tmp_path, capsys):
+    missing_model = tmp_path / "missing-model.keras"
+
+    with pytest.raises(SystemExit) as exc:
+        main([
+            "predict",
+            str(clip_tree / "000.mp4"),
+            "--model",
+            str(missing_model),
+        ])
+
+    assert exc.value.code == 1
+    error = capsys.readouterr().err
+
+    assert "predict:" in error
+    assert "model file not found" in error
+    assert str(missing_model) in error
+    assert "baseline" in error
+    assert "Traceback" not in error
