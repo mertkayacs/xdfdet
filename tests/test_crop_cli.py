@@ -58,14 +58,14 @@ def test_crop_skips_unopened_output_and_continues(tmp_path, monkeypatch, capsys)
         (source / name).touch()
     destination = tmp_path / "output"
     frame = np.zeros((32, 32, 3), np.uint8)
-    monkeypatch.setattr(video, "crop_faces", lambda path: [frame])
+    monkeypatch.setattr(video, "crop_faces", lambda path, frames: [frame])
     failed, good = Mock(), Mock()
     failed.isOpened.return_value = False
     good.isOpened.return_value = True
     factory = Mock(side_effect=[failed, good])
     monkeypatch.setattr(cv2, "VideoWriter", factory)
 
-    cmd_crop(Namespace(src=source, dst=destination))
+    cmd_crop(Namespace(src=source, dst=destination, frames=32))
 
     assert factory.call_count == 2
     failed.write.assert_not_called()
@@ -73,3 +73,50 @@ def test_crop_skips_unopened_output_and_continues(tmp_path, monkeypatch, capsys)
     good.write.assert_called_once()
     good.release.assert_called_once_with()
     assert "skip:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("options, expected", [([], 32), (["--frames", "8"], 8)])
+def test_crop_passes_frames_to_every_video(tmp_path, monkeypatch, options, expected):
+    from xdfdet import video
+    from xdfdet.cli import main
+
+    source = tmp_path / "source"
+    source.mkdir()
+    for name in ("a.mp4", "b.mp4"):
+        (source / name).touch()
+    seen, written = [], []
+
+    def fake_crop(path, frames):
+        seen.append((path.name, frames))
+        return ["frame"] * frames
+
+    monkeypatch.setattr(video, "crop_faces", fake_crop)
+    monkeypatch.setattr(video, "write_video", lambda frames, path: written.append(len(frames)))
+
+    main(["crop", str(source), str(tmp_path / "output"), *options])
+
+    assert seen == [("a.mp4", expected), ("b.mp4", expected)]
+    assert written == [expected, expected]
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "2.5", "many"])
+def test_crop_rejects_invalid_frames(tmp_path, capsys, value):
+    from xdfdet.cli import main
+
+    with pytest.raises(SystemExit) as error:
+        main(["crop", str(tmp_path), str(tmp_path / "output"), "--frames", value])
+
+    assert error.value.code == 2
+    assert "--frames" in capsys.readouterr().err
+
+
+def test_crop_help_explains_frames(capsys):
+    from xdfdet.cli import main
+
+    with pytest.raises(SystemExit) as error:
+        main(["crop", "--help"])
+
+    text = " ".join(capsys.readouterr().out.split())
+    assert error.value.code == 0
+    assert "default: 32" in text
+    assert "reported scores use 32-frame crops, which training and evaluation sample from" in text
