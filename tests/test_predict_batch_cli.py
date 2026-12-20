@@ -62,6 +62,52 @@ def test_predict_single_preserves_json(tmp_path, capsys, prediction_stubs):
     assert video_score.call_args.args[0] is model
 
 
+def test_predict_single_out_matches_stdout(tmp_path, capsys, prediction_stubs):
+    path = touch(tmp_path / "clip.mp4")
+    target = tmp_path / "results" / "prediction.json"
+    cli.main(["predict", path])
+    expected = capsys.readouterr().out
+
+    cli.main(["predict", path, "--out", str(target)])
+    assert capsys.readouterr().out == ""
+    assert target.read_text() == expected
+
+
+def test_predict_batch_out_streams_rows_and_preserves_failure(tmp_path, capsys, monkeypatch, prediction_stubs):
+    paths = [touch(tmp_path / name) for name in ("z.mp4", "bad.mp4", "a.mp4")]
+    target = tmp_path / "batch.jsonl"
+    target.write_text("stale results\n")
+    predict = cli._predict_video
+    snapshots = []
+
+    def observe(*args):
+        snapshots.append(target.read_text())
+        return predict(*args)
+
+    monkeypatch.setattr(cli, "_predict_video", observe)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", *paths, "--out", str(target)])
+
+    assert exc.value.code == 1
+    assert capsys.readouterr().out == ""
+    lines = target.read_text().splitlines(keepends=True)
+    assert snapshots == ["", lines[0], lines[0] + lines[1]]
+    rows = [json.loads(line) for line in lines]
+    assert [row["video"] for row in rows] == paths
+    assert rows[0]["verdict"] == rows[2]["verdict"] == "real"
+    assert "could not read" in rows[1]["error"]
+
+
+def test_predict_out_preserves_input_video(tmp_path, capsys, prediction_stubs):
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(b"keep this video")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", str(tmp_path), "--out", str(clip)])
+    assert exc.value.code == 1
+    assert "input video" in capsys.readouterr().err
+    assert clip.read_bytes() == b"keep this video"
+
+
 def test_predict_batch_keeps_order_and_continues_after_errors(tmp_path, capsys, prediction_stubs):
     load_model, video_score, model = prediction_stubs
     paths = [touch(tmp_path / "z.mp4"), str(tmp_path / "missing.mp4"),

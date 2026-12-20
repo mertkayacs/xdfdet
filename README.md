@@ -176,6 +176,13 @@ xdfdet predict first.mp4 second.mp4
 xdfdet predict clips/ --gradcam heatmaps/
 ```
 
+Use `--out` to save the same output to a file instead of printing it. Missing parent directories are created and an existing results file is replaced.
+
+```sh
+xdfdet predict video.mp4 --out results/video.json
+xdfdet predict clips/ --out results/videos.jsonl
+```
+
 Directories are searched recursively for `.mp4`, `.mov`, `.avi` and `.mkv` files (case-insensitive), in sorted path order. Explicit paths keep their argument order. Batch output is JSON Lines (one object per video); failures carry an `error` field, the remaining videos are still processed, and the command exits with status 1 if any video failed. In batch mode, `--gradcam` takes a directory. Overlays use a numbered filename such as `0001-first.mp4.png` to distinguish inputs with the same basename. A single explicit video keeps the indented JSON and PNG output path shown above.
 
 In Python, `xdfdet.RELEASED` lists the eight model names. Each model takes 12 face crops shaped `(batch, 12, 224, 224, 3)` and returns per-frame real probabilities shaped `(batch, 12, 1)`; their mean is the video score.
