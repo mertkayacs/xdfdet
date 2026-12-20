@@ -14,6 +14,12 @@ from .config import CONFIGS, CROP_FRAMES, RELEASED
 from .video import VideoNotFound
 
 DEFAULT_MODEL = "aug-cutout-black"
+VIDEO_EXTENSIONS = (".mp4", ".mov", ".avi", ".mkv")
+
+
+def _video_files(directory):
+    files = (p for p in directory.rglob("*") if p.suffix.lower() in VIDEO_EXTENSIONS and p.is_file())
+    return sorted(files, key=lambda p: p.as_posix())
 
 
 def _positive_int(text):
@@ -97,12 +103,10 @@ def cmd_predict(args):
             print(json.dumps(result, indent=2), file=output)
         return
 
-    extensions = {".mp4", ".mov", ".avi", ".mkv"}
     videos = []
     for name, path in zip(args.video, paths):
         if path.is_dir():
-            videos.extend(str(p) for p in sorted(path.rglob("*"), key=lambda p: p.as_posix())
-                          if p.is_file() and p.suffix.lower() in extensions)
+            videos.extend(str(p) for p in _video_files(path))
         else:
             videos.append(name)
     if not videos:
@@ -138,7 +142,7 @@ def cmd_crop(args):
     if not src.is_dir():
         raise SystemExit(f"crop: source is not an existing directory: {src}")
     from .video import crop_faces, write_video
-    videos = sorted(src.rglob("*.mp4"))
+    videos = _video_files(src)
     for i, path in enumerate(videos, 1):
         target = dst / path.relative_to(src)
         if target.exists():
@@ -193,7 +197,7 @@ def main(argv=None):
     s.set_defaults(func=cmd_predict)
 
     s = sub.add_parser("crop", help=f"MTCNN face crops ({CROP_FRAMES} frames by default, 224x224) for a video tree")
-    s.add_argument("src")
+    s.add_argument("src", help=f"search recursively for {', '.join(VIDEO_EXTENSIONS)} (case-insensitive)")
     s.add_argument("dst")
     s.add_argument("--frames", type=_positive_int, default=CROP_FRAMES, metavar="N",
                    help="frames to keep per video (default: %(default)s). The reported scores use "

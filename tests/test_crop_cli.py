@@ -110,7 +110,33 @@ def test_crop_rejects_invalid_frames(tmp_path, capsys, value):
     assert "--frames" in capsys.readouterr().err
 
 
-def test_crop_help_explains_frames(capsys):
+def test_crop_discovers_video_files_in_relative_path_order(tmp_path, monkeypatch):
+    from xdfdet import video
+    from xdfdet.cli import main
+
+    source = tmp_path / "source"
+    output = tmp_path / "output"
+    expected = ["A.MP4", "b/sub.MoV", "c.avi", "d.MKV"]
+    for name in [*reversed(expected), "notes.txt", "clip.mp4.bak"]:
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    (source / "folder.mp4").mkdir()
+    written = []
+
+    def fake_write(original, target):
+        assert target == output / original.relative_to(source)
+        written.append(target.relative_to(output).as_posix())
+
+    monkeypatch.setattr(video, "crop_faces", lambda path, frames: path)
+    monkeypatch.setattr(video, "write_video", fake_write)
+
+    main(["crop", str(source), str(output)])
+
+    assert written == expected
+
+
+def test_crop_help_explains_frames_and_extensions(capsys):
     from xdfdet.cli import main
 
     with pytest.raises(SystemExit) as error:
@@ -119,4 +145,6 @@ def test_crop_help_explains_frames(capsys):
     text = " ".join(capsys.readouterr().out.split())
     assert error.value.code == 0
     assert "default: 32" in text
+    for extension in (".mp4", ".mov", ".avi", ".mkv"):
+        assert extension in text
     assert "reported scores use 32-frame crops, which training and evaluation sample from" in text
