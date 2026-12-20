@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
@@ -65,6 +66,16 @@ def _predict_video(video, model_name, gradcam, get_model):
     return out
 
 
+def _prediction_output(path, videos):
+    if path is None:
+        return nullcontext(sys.stdout)
+    target = Path(path)
+    if target.exists() and any(Path(v).is_file() and target.samefile(v) for v in videos):
+        raise ValueError("--out must not overwrite an input video")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target.open("w", encoding="utf-8")
+
+
 def cmd_predict(args):
     from .model import load_model
 
@@ -72,7 +83,8 @@ def cmd_predict(args):
     if len(paths) == 1 and not paths[0].is_dir():
         result = _predict_video(args.video[0], args.model, args.gradcam,
                                 lambda: load_model(args.model))
-        print(json.dumps(result, indent=2))
+        with _prediction_output(args.out, paths) as output:
+            print(json.dumps(result, indent=2), file=output)
         return
 
     extensions = {".mp4", ".mov", ".avi", ".mkv"}
@@ -97,15 +109,16 @@ def cmd_predict(args):
 
     model = load_model(args.model)
     failed = False
-    for i, name in enumerate(videos, 1):
-        gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
-        try:
-            result = _predict_video(name, args.model, gradcam, lambda: model)
-        except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
-            # An input or inference failure must not stop the remaining predictions.
-            result = {"video": name, "model": args.model, "error": str(err)}
-            failed = True
-        print(json.dumps(result), flush=True)
+    with _prediction_output(args.out, videos) as output:
+        for i, name in enumerate(videos, 1):
+            gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
+            try:
+                result = _predict_video(name, args.model, gradcam, lambda: model)
+            except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
+                # An input or inference failure must not stop the remaining predictions.
+                result = {"video": name, "model": args.model, "error": str(err)}
+                failed = True
+            print(json.dumps(result), file=output, flush=True)
     if failed:
         raise SystemExit(1)
 
@@ -166,6 +179,7 @@ def main(argv=None):
     s.add_argument("video", nargs="+", help="video paths or directories")
     s.add_argument("--model", default=DEFAULT_MODEL, help=models)
     s.add_argument("--gradcam", metavar="PATH", help="PNG for one video; directory for a batch")
+    s.add_argument("--out", metavar="PATH", help="write JSON for one video or JSON Lines for a batch instead of stdout")
     s.set_defaults(func=cmd_predict)
 
     s = sub.add_parser("crop", help="MTCNN face crops (32 frames, 224x224) for a video tree")
