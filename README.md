@@ -360,7 +360,7 @@ xdfdet evaluate --data faces/ --model aug-cutout-black.keras
 xdfdet analyze --data faces/ --model aug-cutout-black.keras --out regions.json
 ```
 
-`analyze` reports, for each outcome (TP, TN, FP, FN, with fake as the positive class), the mean and spread of Grad-CAM activation in the eight regions. The tests run on a CPU without the dataset, and the figure script draws the method figures, from your own portrait if you pass one:
+`crop` keeps 32 frames per video, the count behind the reported scores; `--frames N` changes it for a quick look or another pipeline. `analyze` reports, for each outcome (TP, TN, FP, FN, with fake as the positive class), the mean and spread of Grad-CAM activation in the eight regions. The tests run on a CPU without the dataset, and the figure script draws the method figures, from your own portrait if you pass one:
 
 ```sh
 git clone https://github.com/mertkayacs/xdfdet && cd xdfdet

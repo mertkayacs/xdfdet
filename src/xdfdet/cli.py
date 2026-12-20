@@ -10,10 +10,20 @@ from pathlib import Path
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
-from .config import CONFIGS, RELEASED
+from .config import CONFIGS, CROP_FRAMES, RELEASED
 from .video import VideoNotFound
 
 DEFAULT_MODEL = "aug-cutout-black"
+
+
+def _positive_int(text):
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be a positive whole number, got {text!r}")
+    return value
 
 
 def _splits(args):
@@ -135,7 +145,7 @@ def cmd_crop(args):
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
-            write_video(crop_faces(path), target)
+            write_video(crop_faces(path, frames=args.frames), target)
         except ValueError as err:
             print(f"skip: {err}", file=sys.stderr)
         print(f"[{i}/{len(videos)}] {path.relative_to(src)}", file=sys.stderr)
@@ -182,9 +192,12 @@ def main(argv=None):
     s.add_argument("--out", metavar="PATH", help="write JSON for one video or JSON Lines for a batch instead of stdout")
     s.set_defaults(func=cmd_predict)
 
-    s = sub.add_parser("crop", help="MTCNN face crops (32 frames, 224x224) for a video tree")
+    s = sub.add_parser("crop", help=f"MTCNN face crops ({CROP_FRAMES} frames by default, 224x224) for a video tree")
     s.add_argument("src")
     s.add_argument("dst")
+    s.add_argument("--frames", type=_positive_int, default=CROP_FRAMES, metavar="N",
+                   help="frames to keep per video (default: %(default)s). The reported scores use "
+                        f"{CROP_FRAMES}-frame crops, which training and evaluation sample from")
     s.set_defaults(func=cmd_crop)
 
     for name, func, text in (("train", cmd_train, "train one configuration"),
