@@ -37,7 +37,8 @@ def test_crop_accepts_empty_directory(tmp_path):
     )
 
     assert result.returncode == 0
-    assert result.stdout == result.stderr == ""
+    assert result.stdout == ""
+    assert result.stderr == "crop: 0 written, 0 already present, 0 failed.\n"
     assert list(source.iterdir()) == []
     assert not destination.exists()
 
@@ -72,7 +73,10 @@ def test_crop_skips_unopened_output_and_continues(tmp_path, monkeypatch, capsys)
     failed.release.assert_called_once_with()
     good.write.assert_called_once()
     good.release.assert_called_once_with()
-    assert "skip:" in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert "skip:" in captured.err
+    assert "crop: 1 written, 0 already present, 1 failed." in captured.err
+    assert captured.out == ""
 
 
 @pytest.mark.parametrize("options, expected", [([], 32), (["--frames", "8"], 8)])

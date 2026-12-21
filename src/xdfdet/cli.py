@@ -223,7 +223,7 @@ def cmd_crop(args):
                 crop_faces(path, frames=args.frames),
                 target,
             )
-        except ValueError as err:
+        except (OSError, ValueError, RuntimeError) as err:
             failed += 1
             print(f"skip: {err}", file=sys.stderr)
         else:
