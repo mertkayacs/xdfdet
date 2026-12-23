@@ -162,7 +162,14 @@ def cmd_evaluate(args):
     from .model import load_model
     *_, test = _splits(args)
     labels, scores = score_pairs(load_model(args.model, mixed_precision=args.mixed_precision), test)
-    print(json.dumps({k: round(float(v), 4) for k, v in metrics(labels, scores).items()}, indent=2))
+    result = {k: round(float(v), 4) for k, v in metrics(labels, scores).items()}
+    if args.format == "csv":
+        import csv
+        writer = csv.DictWriter(sys.stdout, fieldnames=list(result), lineterminator="\n")
+        writer.writeheader()
+        writer.writerow(result)
+    else:
+        print(json.dumps(result, indent=2))
 
 
 def cmd_analyze(args):
@@ -213,6 +220,8 @@ def main(argv=None):
         else:
             s.add_argument("--model", default=DEFAULT_MODEL, help=models)
         if name == "evaluate":
+            s.add_argument("--format", choices=("json", "csv"), default="json",
+                           help="print metrics as JSON (default) or CSV with a header")
             s.add_argument("--mixed-precision", action="store_true",
                            help="run in mixed float16 like the original runs (GPU)")
         if name == "analyze":
