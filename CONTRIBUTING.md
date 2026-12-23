@@ -25,7 +25,7 @@ CI runs the same checks on every pull request.
 
 ## Good to know
 
-- Python 3.11 to 3.13. The tests build tiny clips and an untrained model, so they need no dataset, no GPU and no download.
+- Python 3.11 to 3.13. The tests build tiny clips and an untrained model, so they need neither the dataset nor a GPU. The focused CLI tests require no model downloads. The full test suite may download dlib's landmark predictor on first use and cache it under `XDFDET_CACHE` (if set) or `~/.cache/xdfdet`.
 - Runtime versions are pinned in `pyproject.toml` so released checkpoints score the same. Do not bump TensorFlow, Keras, albumentations or albucore in a feature pull request.
 - The CLI lives in `src/xdfdet/cli.py`; each command imports its heavy modules lazily, so keep new imports inside the command functions.
 - Changes to scoring, splits or preprocessing change published numbers. Open an issue first.
