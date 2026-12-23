@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+
 from xdfdet import cli
 
 TRAIN_PAIRS = [("real.mp4", "fake.mp4")]
