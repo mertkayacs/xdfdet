@@ -65,9 +65,15 @@ def load_weights(model, path):
     weights are read: the saved config is never deserialized, so nothing in the file can
     run as code, and Keras releases that cannot rebuild the saved config still work.
     """
-    with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp:
         weights = Path(tmp) / WEIGHTS_FILE
-        weights.write_bytes(archive.read(WEIGHTS_FILE))
+        try:
+            with zipfile.ZipFile(path) as archive:
+                weights.write_bytes(archive.read(WEIGHTS_FILE))
+        except zipfile.BadZipFile as err:
+            raise ValueError(f"invalid ZIP archive for model checkpoint {path!s}") from err
+        except KeyError as err:
+            raise ValueError(f"model checkpoint {path!s} is missing {WEIGHTS_FILE}") from err
         model.load_weights(weights)
     return model
 

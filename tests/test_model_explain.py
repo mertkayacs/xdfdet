@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from xdfdet import load_model
+from xdfdet.cli import main
 from xdfdet.evaluate import metrics
 from xdfdet.explain import (
     case_of,
@@ -70,6 +71,31 @@ def test_load_model_reads_only_the_weights(tmp_path, face):
             dst.writestr(item, b"not a model config" if item.filename == "config.json" else src.read(item))
     x = np.stack([normalize(face)] * 12)[None]
     assert np.allclose(load_model(str(broken)).predict(x, verbose=0), load_model(str(path)).predict(x, verbose=0))
+
+
+@pytest.mark.parametrize("is_zip, reason", [
+    (False, "invalid ZIP archive"),
+    (True, "missing model.weights.h5"),
+])
+def test_predict_reports_invalid_model_archive(tmp_path, monkeypatch, capsys, is_zip, reason):
+    checkpoint = tmp_path / "invalid.keras"
+    if is_zip:
+        with zipfile.ZipFile(checkpoint, "w") as archive:
+            archive.writestr("metadata.json", "{}")
+    else:
+        checkpoint.write_text("not a ZIP archive", encoding="utf-8")
+    video = tmp_path / "dummy.mp4"
+    video.touch()
+    monkeypatch.setattr("xdfdet.video.crop_faces", lambda _: [np.zeros((224, 224, 3), dtype=np.uint8)])
+    monkeypatch.setattr("xdfdet.model.build_model", lambda **_: object())
+
+    with pytest.raises(SystemExit) as exc:
+        main(["predict", str(video), "--model", str(checkpoint)])
+
+    assert exc.value.code == 1
+    stderr = capsys.readouterr().err
+    assert "predict:" in stderr and str(checkpoint) in stderr and reason in stderr
+    assert "Traceback" not in stderr
 
 
 def test_load_model_downloads_no_backbone_weights(tmp_path, monkeypatch):
