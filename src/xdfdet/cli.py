@@ -93,12 +93,19 @@ def _prediction_output(path, videos):
 
 
 def cmd_predict(args):
+    import cv2
+    from tensorflow.errors import OpError
+
     from .model import load_model
 
     paths = [Path(name) for name in args.video]
     if len(paths) == 1 and not paths[0].is_dir():
-        result = _predict_video(args.video[0], args.model, args.gradcam,
-                                lambda: load_model(args.model))
+        try:
+            result = _predict_video(args.video[0], args.model, args.gradcam,
+                                    lambda: load_model(args.model))
+        except (RuntimeError, cv2.error, OpError) as err:
+            print(f"predict: {err}", file=sys.stderr)
+            raise SystemExit(1)
         with _prediction_output(args.out, paths) as output:
             print(json.dumps(result, indent=2), file=output)
         return
@@ -117,9 +124,6 @@ def cmd_predict(args):
         if gradcam_dir.exists() and not gradcam_dir.is_dir():
             raise ValueError("--gradcam must be a directory for batch prediction")
         gradcam_dir.mkdir(parents=True, exist_ok=True)
-
-    import cv2
-    from tensorflow.errors import OpError
 
     model = load_model(args.model)
     failed = False
