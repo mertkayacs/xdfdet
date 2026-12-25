@@ -11,14 +11,14 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
 from .config import CONFIGS, CROP_FRAMES, RELEASED
+from .data import VIDEO_EXTENSIONS, is_video
 from .video import VideoNotFound
 
 DEFAULT_MODEL = "aug-cutout-black"
-VIDEO_EXTENSIONS = (".mp4", ".mov", ".avi", ".mkv")
 
 
 def _video_files(directory):
-    files = (p for p in directory.rglob("*") if p.suffix.lower() in VIDEO_EXTENSIONS and p.is_file())
+    files = (p for p in directory.rglob("*") if is_video(p))
     return sorted(files, key=lambda p: p.as_posix())
 
 
