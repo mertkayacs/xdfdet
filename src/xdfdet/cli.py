@@ -162,6 +162,9 @@ def cmd_crop(args):
 def cmd_train(args):
     from .train import train
     train_pairs, val_pairs, _ = _splits(args)
+    # Create the output folder before the fit, not after it: a missing
+    # parent would otherwise only fail when the finished model is saved.
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     train(args.config, train_pairs, val_pairs, args.out)
 
 
