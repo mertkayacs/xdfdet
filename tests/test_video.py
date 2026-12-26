@@ -34,6 +34,28 @@ def test_read_pair_is_aligned(clip_tree):
     assert np.abs(real[0][100:120, 100:130].astype(int) - fake[0][100:120, 100:130]).mean() > 50
 
 
+def test_read_pair_repeats_both_previous_frames_when_real_read_fails(monkeypatch):
+    from unittest.mock import Mock
+
+    def frame(value):
+        return np.full((2, 2, 3), value, dtype=np.uint8)
+
+    def capture(values):
+        cap = Mock()
+        cap.get.return_value = len(values)
+        cap.read.side_effect = [(False, None) if v is None else (True, frame(v)) for v in values]
+        return cap
+
+    clips = {"real": capture([1, 2, None, 4]), "fake": capture([11, 12, 13, 14])}
+    monkeypatch.setattr(cv2, "VideoCapture", clips.__getitem__)
+
+    real, fake = read_pair("real", "fake", count=4, step=1, size=2)
+
+    assert len(real) == len(fake) == 4
+    np.testing.assert_array_equal(real, [frame(1), frame(2), frame(2), frame(4)])
+    np.testing.assert_array_equal(fake, [frame(11), frame(12), frame(12), frame(14)])
+
+
 @pytest.mark.parametrize("count", [4, 32])
 def test_read_evenly_matches_seeking(clip_tree, count):
     path = clip_tree / "000.mp4"
