@@ -54,9 +54,11 @@ def test_crop_skips_unopened_output_and_continues(tmp_path, monkeypatch, capsys)
 
     source = tmp_path / "source"
     source.mkdir()
-    for name in ("a.mp4", "b.mp4"):
+    for name in ("a.mp4", "b.mp4", "c.mp4"):
         (source / name).touch()
     destination = tmp_path / "output"
+    destination.mkdir()
+    (destination / "a.mp4").touch()
     frame = np.zeros((32, 32, 3), np.uint8)
     monkeypatch.setattr(video, "crop_faces", lambda path, frames: [frame])
     failed, good = Mock(), Mock()
@@ -72,7 +74,10 @@ def test_crop_skips_unopened_output_and_continues(tmp_path, monkeypatch, capsys)
     failed.release.assert_called_once_with()
     good.write.assert_called_once()
     good.release.assert_called_once_with()
-    assert "skip:" in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert "skip:" in captured.err
+    assert "crop: 1 written, 1 already present, 1 failed." in captured.err
+    assert captured.out == ""
 
 
 @pytest.mark.parametrize("options, expected", [([], 32), (["--frames", "8"], 8)])

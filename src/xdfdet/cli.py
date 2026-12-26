@@ -147,16 +147,30 @@ def cmd_crop(args):
         raise SystemExit(f"crop: source is not an existing directory: {src}")
     from .video import crop_faces, write_video
     videos = _video_files(src)
+    written = 0
+    already_present = 0
+    failed = 0
     for i, path in enumerate(videos, 1):
         target = dst / path.relative_to(src)
         if target.exists():
+            already_present += 1
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             write_video(crop_faces(path, frames=args.frames), target)
         except ValueError as err:
+            failed += 1
             print(f"skip: {err}", file=sys.stderr)
+        else:
+            written += 1
         print(f"[{i}/{len(videos)}] {path.relative_to(src)}", file=sys.stderr)
+    if videos:
+        print(
+            f"crop: {written} written, "
+            f"{already_present} already present, "
+            f"{failed} failed.",
+            file=sys.stderr,
+        )
 
 
 def cmd_train(args):
