@@ -15,8 +15,11 @@ jobs:
     uses: mertkayacs/.github/.github/workflows/ci-python.yml@67885d237bc897c4136e07c502684478f170ee4e # v2.3.0
     with:
       python-versions: '["3.11", "3.12", "3.13"]'
-      install: python -m pip install -e ".[test]"
+      # dlib.net often times out on GitHub runners, so the landmark model comes from its author's GitHub mirror.
+      install: |
+        python -m pip install -e ".[test]"
+        mkdir -p ~/.cache/xdfdet && cd ~/.cache/xdfdet
+        curl -fsSL --retry 5 --retry-all-errors https://github.com/davisking/dlib-models/raw/master/shape_predictor_68_face_landmarks.dat.bz2 | bunzip2 > shape_predictor_68_face_landmarks.dat
+        echo "fbdc2cb80eb9aa7a758672cbfdda32ba6300efe9b6e6c7a299ff7e736b11b92f  shape_predictor_68_face_landmarks.dat" | sha256sum -c
       test: python -m pytest -q
       ruff: true
-      allow-test-failure: true
-      allow-lint-failure: true
