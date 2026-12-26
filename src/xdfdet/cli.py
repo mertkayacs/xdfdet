@@ -11,9 +11,15 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
 from .config import CONFIGS, CROP_FRAMES, RELEASED
+from .data import VIDEO_EXTENSIONS, is_video
 from .video import VideoNotFound
 
 DEFAULT_MODEL = "aug-cutout-black"
+
+
+def _video_files(directory):
+    files = (p for p in directory.rglob("*") if is_video(p))
+    return sorted(files, key=lambda p: p.as_posix())
 
 
 def _positive_int(text):
@@ -87,22 +93,27 @@ def _prediction_output(path, videos):
 
 
 def cmd_predict(args):
+    import cv2
+    from tensorflow.errors import OpError
+
     from .model import load_model
 
     paths = [Path(name) for name in args.video]
     if len(paths) == 1 and not paths[0].is_dir():
-        result = _predict_video(args.video[0], args.model, args.gradcam,
-                                lambda: load_model(args.model))
+        try:
+            result = _predict_video(args.video[0], args.model, args.gradcam,
+                                    lambda: load_model(args.model))
+        except (RuntimeError, cv2.error, OpError) as err:
+            print(f"predict: {err}", file=sys.stderr)
+            raise SystemExit(1)
         with _prediction_output(args.out, paths) as output:
             print(json.dumps(result, indent=2), file=output)
         return
 
-    extensions = {".mp4", ".mov", ".avi", ".mkv"}
     videos = []
     for name, path in zip(args.video, paths):
         if path.is_dir():
-            videos.extend(str(p) for p in sorted(path.rglob("*"), key=lambda p: p.as_posix())
-                          if p.is_file() and p.suffix.lower() in extensions)
+            videos.extend(str(p) for p in _video_files(path))
         else:
             videos.append(name)
     if not videos:
@@ -113,9 +124,6 @@ def cmd_predict(args):
         if gradcam_dir.exists() and not gradcam_dir.is_dir():
             raise ValueError("--gradcam must be a directory for batch prediction")
         gradcam_dir.mkdir(parents=True, exist_ok=True)
-
-    import cv2
-    from tensorflow.errors import OpError
 
     model = load_model(args.model)
     failed = False
@@ -139,12 +147,10 @@ def cmd_crop(args):
         raise SystemExit(f"crop: source is not an existing directory: {src}")
 
     from .video import crop_faces, write_video
-
-    videos = sorted(src.rglob("*.mp4"))
+    videos = _video_files(src)
     written = 0
     already_present = 0
     failed = 0
-
     for i, path in enumerate(videos, 1):
         target = dst / path.relative_to(src)
 
@@ -175,6 +181,9 @@ def cmd_crop(args):
 def cmd_train(args):
     from .train import train
     train_pairs, val_pairs, _ = _splits(args)
+    # Create the output folder before the fit, not after it: a missing
+    # parent would otherwise only fail when the finished model is saved.
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     train(args.config, train_pairs, val_pairs, args.out)
 
 
@@ -183,7 +192,14 @@ def cmd_evaluate(args):
     from .model import load_model
     *_, test = _splits(args)
     labels, scores = score_pairs(load_model(args.model, mixed_precision=args.mixed_precision), test)
-    print(json.dumps({k: round(float(v), 4) for k, v in metrics(labels, scores).items()}, indent=2))
+    result = {k: round(float(v), 4) for k, v in metrics(labels, scores).items()}
+    if args.format == "csv":
+        import csv
+        writer = csv.DictWriter(sys.stdout, fieldnames=list(result), lineterminator="\n")
+        writer.writeheader()
+        writer.writerow(result)
+    else:
+        print(json.dumps(result, indent=2))
 
 
 def cmd_analyze(args):
@@ -214,7 +230,7 @@ def main(argv=None):
     s.set_defaults(func=cmd_predict)
 
     s = sub.add_parser("crop", help=f"MTCNN face crops ({CROP_FRAMES} frames by default, 224x224) for a video tree")
-    s.add_argument("src")
+    s.add_argument("src", help=f"search recursively for {', '.join(VIDEO_EXTENSIONS)} (case-insensitive)")
     s.add_argument("dst")
     s.add_argument("--frames", type=_positive_int, default=CROP_FRAMES, metavar="N",
                    help="frames to keep per video (default: %(default)s). The reported scores use "
@@ -234,6 +250,8 @@ def main(argv=None):
         else:
             s.add_argument("--model", default=DEFAULT_MODEL, help=models)
         if name == "evaluate":
+            s.add_argument("--format", choices=("json", "csv"), default="json",
+                           help="print metrics as JSON (default) or CSV with a header")
             s.add_argument("--mixed-precision", action="store_true",
                            help="run in mixed float16 like the original runs (GPU)")
         if name == "analyze":

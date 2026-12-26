@@ -192,6 +192,20 @@ def test_predict_single_missing_preserves_error(tmp_path, capsys, prediction_stu
     load_model.assert_not_called()
 
 
+@pytest.mark.parametrize("error_type", [RuntimeError, cv2.error, InferenceError])
+def test_predict_single_reports_inference_error_cleanly(tmp_path, capsys, prediction_stubs, error_type):
+    _, video_score, _ = prediction_stubs
+    path = touch(tmp_path / "clip.mp4")
+    video_score.side_effect = error_type("inference failed")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", path, "--out", str(tmp_path / "result.json")])
+    assert exc.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "predict: inference failed\n"
+    assert not (tmp_path / "result.json").exists()
+
+
 def test_predict_batch_continues_after_gradcam_failure(tmp_path, capsys, monkeypatch, prediction_stubs):
     load_model, _, _ = prediction_stubs
     first = touch(tmp_path / "a.mp4")

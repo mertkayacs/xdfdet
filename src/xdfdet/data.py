@@ -3,7 +3,12 @@
 import random
 from pathlib import Path
 
+VIDEO_EXTENSIONS = (".mp4", ".mov", ".avi", ".mkv")
 MANIPULATIONS = ("FaceSwap", "Face2Face", "FaceShifter", "Deepfakes")
+
+
+def is_video(path):
+    return path.suffix.lower() in VIDEO_EXTENSIONS and path.is_file()
 
 
 def pair_videos(root, total=1000, manipulations=MANIPULATIONS):
@@ -12,11 +17,12 @@ def pair_videos(root, total=1000, manipulations=MANIPULATIONS):
     Expected layout (face-cropped clips, see `xdfdet crop`):
         root/000.mp4, root/001.mp4, ...            real videos
         root/<Manipulation>/000_003.mp4, ...       fakes, named <real id>_<source id>
+    Both levels accept .mp4, .mov, .avi and .mkv files, case-insensitively.
     If the preferred manipulation is missing for a video, any other fake of it is used.
     """
     root = Path(root)
-    reals = sorted(root.glob("*.mp4"))[:total]
-    fakes = sorted(root.glob("*/*.mp4"))
+    reals = sorted(p for p in root.glob("*") if is_video(p))[:total]
+    fakes = sorted(p for p in root.glob("*/*") if is_video(p))
     pairs = []
     for i, real in enumerate(reals):
         mine = [f for f in fakes if f.name.startswith(real.stem + "_")]

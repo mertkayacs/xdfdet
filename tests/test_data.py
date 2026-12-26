@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from xdfdet.cli import _splits
@@ -56,3 +58,22 @@ def test_splits_reports_a_folder_without_pairs(tmp_path):
 def test_splits_reports_an_empty_folder(tmp_path):
     message = _split_error(tmp_path)
     assert "no files" in message
+
+
+def test_pairs_use_crop_extensions_in_path_order(tmp_path):
+    folder = tmp_path / "FaceSwap"
+    folder.mkdir()
+    expected = []
+    for i, ext in enumerate(("Mp4", "MOV", "aVi", "mkv")):
+        real = tmp_path / f"{i:03}.{ext}"
+        fake = folder / f"{i:03}_007.{ext.swapcase()}"
+        expected.append((str(real), str(fake)))
+    for real, fake in reversed(expected):
+        Path(real).touch()
+        Path(fake).touch()
+    (tmp_path / "004.txt").touch()
+    (folder / "004_007.mp4").touch()
+    (folder / "000_001.txt").touch()
+
+    assert pair_videos(tmp_path) == expected
+    assert pair_videos(tmp_path, total=2) == expected[:2]
