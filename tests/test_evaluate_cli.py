@@ -33,3 +33,25 @@ def test_evaluate_rejects_unknown_format(tmp_path):
     with pytest.raises(SystemExit) as exc:
         cli.main(["evaluate", "--data", str(tmp_path), "--format", "xml"])
     assert exc.value.code == 2
+
+
+@pytest.mark.parametrize(
+    ("extra_args", "expected"),
+    [([], False), (["--mixed-precision"], True)],
+)
+def test_evaluate_forwards_mixed_precision(tmp_path, monkeypatch, extra_args, expected):
+    seen = {}
+    monkeypatch.setattr(cli, "_splits", lambda args: ([], [], ["pair"]))
+
+    def fake_load_model(name, mixed_precision):
+        seen["mixed_precision"] = mixed_precision
+        return object()
+
+    monkeypatch.setattr(model, "load_model", fake_load_model)
+    labels = np.array([1, 0])
+    scores = np.array([0.9, 0.1])
+    monkeypatch.setattr(evaluate, "score_pairs", lambda model, pairs: (labels, scores))
+
+    cli.main(["evaluate", "--data", str(tmp_path), *extra_args])
+
+    assert seen["mixed_precision"] is expected
