@@ -3,6 +3,15 @@ import pytest
 from xdfdet.cli import main
 
 
+def test_version_needs_no_subcommand(capsys, monkeypatch):
+    monkeypatch.setattr("xdfdet.cli.__version__", "9.8.7")
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+
+    assert exc.value.code == 0
+    assert capsys.readouterr().out == "xdfdet 9.8.7\n"
+
+
 @pytest.mark.parametrize("command", ["predict", "evaluate", "analyze"])
 def test_model_help_lists_only_released_checkpoints(command, capsys, monkeypatch):
     monkeypatch.setenv("COLUMNS", "200")

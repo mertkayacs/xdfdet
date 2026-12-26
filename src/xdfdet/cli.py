@@ -10,6 +10,7 @@ from pathlib import Path
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
+from . import __version__
 from .config import CONFIGS, CROP_FRAMES, RELEASED
 from .data import VIDEO_EXTENSIONS, is_video
 from .video import VideoNotFound
@@ -214,6 +215,7 @@ def cmd_analyze(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="xdfdet", description=__doc__)
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
     models = f"a released name ({', '.join(RELEASED)}) or a .keras file"
 
