@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.2.0](https://github.com/mertkayacs/xdfdet/compare/v1.1.2...v1.2.0) (2026-12-26)
+
+
+### Features
+
+* **cli:** add a root --version option ([#88](https://github.com/mertkayacs/xdfdet/issues/88)) ([eb1081a](https://github.com/mertkayacs/xdfdet/commit/eb1081a7f3c7a059a13e835551db12af2e4f2e54))
+* **cli:** save video predictions with --out ([#61](https://github.com/mertkayacs/xdfdet/issues/61)) ([d3151cf](https://github.com/mertkayacs/xdfdet/commit/d3151cf472300d5dc81a990060aafec25297ad0c))
+* **cli:** support CSV output for evaluation metrics ([#63](https://github.com/mertkayacs/xdfdet/issues/63)) ([f26c6b8](https://github.com/mertkayacs/xdfdet/commit/f26c6b8c790421ec9eed6dbce3f767bb563dc4fc))
+* **crop:** add a --frames option ([#60](https://github.com/mertkayacs/xdfdet/issues/60)) ([d6ab10e](https://github.com/mertkayacs/xdfdet/commit/d6ab10eccb84a53722affcc558c9066d7e22e911))
+* **crop:** print how many videos were written, present or failed ([#59](https://github.com/mertkayacs/xdfdet/issues/59)) ([f6520e8](https://github.com/mertkayacs/xdfdet/commit/f6520e8e031e14a00dce628ea194fe7db5f37e8a))
+
+
+### Bug Fixes
+
+* **cli:** create the training output directory before fitting ([#69](https://github.com/mertkayacs/xdfdet/issues/69)) ([352619b](https://github.com/mertkayacs/xdfdet/commit/352619b00b1941628f567212b2c7bb50986e9852))
+* **cli:** discover all supported video extensions when cropping ([#62](https://github.com/mertkayacs/xdfdet/issues/62)) ([c13a274](https://github.com/mertkayacs/xdfdet/commit/c13a27418c5e6632c884aab6f57d70539f3393aa))
+* **data:** pair all supported cropped video extensions ([#72](https://github.com/mertkayacs/xdfdet/issues/72)) ([661dbea](https://github.com/mertkayacs/xdfdet/commit/661dbea64809753aa6f7eee760e6c151cd880a65))
+* **dataset:** keep final partial batch in PairSequence ([#73](https://github.com/mertkayacs/xdfdet/issues/73)) ([7ab5673](https://github.com/mertkayacs/xdfdet/commit/7ab56735df76d97b5ee0e38ef82bce179551f721))
+* **model:** report malformed checkpoint archives ([#76](https://github.com/mertkayacs/xdfdet/issues/76)) ([89c0cfc](https://github.com/mertkayacs/xdfdet/commit/89c0cfc3a7e9d03d51782b930a3f0f29421c9220))
+
+
+### Documentation
+
+* **contributing:** welcome big pull requests ([96a8f78](https://github.com/mertkayacs/xdfdet/commit/96a8f78ee91373704ce1e21fe094a6ca691f8af1))
+* **readme:** correct stale version and test guidance ([#68](https://github.com/mertkayacs/xdfdet/issues/68)) ([1ce2351](https://github.com/mertkayacs/xdfdet/commit/1ce2351bd2204213f9ee41cc8ad49ce7a5b90a45))
+
 ## [1.1.2](https://github.com/mertkayacs/xdfdet/compare/v1.1.1...v1.1.2) (2026-12-19)
 
 

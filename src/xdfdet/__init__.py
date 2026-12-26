@@ -2,7 +2,7 @@
 
 from .config import CONFIGS
 
-__version__ = "1.1.2"
+__version__ = "1.2.0"
 __all__ = ["CONFIGS", "RELEASED", "build_model", "load_model"]
 
 
