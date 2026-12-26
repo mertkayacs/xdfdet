@@ -11,14 +11,14 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 
 from .config import CONFIGS, CROP_FRAMES, RELEASED
+from .data import VIDEO_EXTENSIONS, is_video
 from .video import VideoNotFound
 
 DEFAULT_MODEL = "aug-cutout-black"
-VIDEO_EXTENSIONS = (".mp4", ".mov", ".avi", ".mkv")
 
 
 def _video_files(directory):
-    files = (p for p in directory.rglob("*") if p.suffix.lower() in VIDEO_EXTENSIONS and p.is_file())
+    files = (p for p in directory.rglob("*") if is_video(p))
     return sorted(files, key=lambda p: p.as_posix())
 
 
@@ -93,12 +93,19 @@ def _prediction_output(path, videos):
 
 
 def cmd_predict(args):
+    import cv2
+    from tensorflow.errors import OpError
+
     from .model import load_model
 
     paths = [Path(name) for name in args.video]
     if len(paths) == 1 and not paths[0].is_dir():
-        result = _predict_video(args.video[0], args.model, args.gradcam,
-                                lambda: load_model(args.model))
+        try:
+            result = _predict_video(args.video[0], args.model, args.gradcam,
+                                    lambda: load_model(args.model))
+        except (RuntimeError, cv2.error, OpError) as err:
+            print(f"predict: {err}", file=sys.stderr)
+            raise SystemExit(1)
         with _prediction_output(args.out, paths) as output:
             print(json.dumps(result, indent=2), file=output)
         return
@@ -117,9 +124,6 @@ def cmd_predict(args):
         if gradcam_dir.exists() and not gradcam_dir.is_dir():
             raise ValueError("--gradcam must be a directory for batch prediction")
         gradcam_dir.mkdir(parents=True, exist_ok=True)
-
-    import cv2
-    from tensorflow.errors import OpError
 
     model = load_model(args.model)
     failed = False
@@ -143,21 +147,38 @@ def cmd_crop(args):
         raise SystemExit(f"crop: source is not an existing directory: {src}")
     from .video import crop_faces, write_video
     videos = _video_files(src)
+    written = 0
+    already_present = 0
+    failed = 0
     for i, path in enumerate(videos, 1):
         target = dst / path.relative_to(src)
         if target.exists():
+            already_present += 1
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             write_video(crop_faces(path, frames=args.frames), target)
         except ValueError as err:
+            failed += 1
             print(f"skip: {err}", file=sys.stderr)
+        else:
+            written += 1
         print(f"[{i}/{len(videos)}] {path.relative_to(src)}", file=sys.stderr)
+    if videos:
+        print(
+            f"crop: {written} written, "
+            f"{already_present} already present, "
+            f"{failed} failed.",
+            file=sys.stderr,
+        )
 
 
 def cmd_train(args):
     from .train import train
     train_pairs, val_pairs, _ = _splits(args)
+    # Create the output folder before the fit, not after it: a missing
+    # parent would otherwise only fail when the finished model is saved.
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     train(args.config, train_pairs, val_pairs, args.out)
 
 

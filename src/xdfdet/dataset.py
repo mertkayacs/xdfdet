@@ -45,7 +45,7 @@ class PairSequence(tf.keras.utils.Sequence):
         return self.config.augment is not None or self.config.fill is not None
 
     def __len__(self):
-        return len(self.pairs) // self.batch_pairs
+        return (len(self.pairs) + self.batch_pairs - 1) // self.batch_pairs
 
     def on_epoch_end(self):
         if self.shuffle:

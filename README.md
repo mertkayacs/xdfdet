@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="pyproject.toml"><img alt="Version 1.0.2" src="https://img.shields.io/badge/version-1.0.2-8A6D3B?style=flat-square"></a>
+  <a href="pyproject.toml"><img alt="Version 1.1.2" src="https://img.shields.io/badge/version-1.1.2-8A6D3B?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square"></a>
   <a href="https://github.com/mertkayacs/xdfdet/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mertkayacs/xdfdet/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <img alt="TensorFlow 2.21 and Keras 3.15" src="https://img.shields.io/badge/TensorFlow%202.21%20%2B%20Keras%203.15-FF6F00?style=flat-square&logo=tensorflow&logoColor=white">
@@ -134,7 +134,7 @@ In high-stakes settings, a detector's verdict helps only when someone can check 
 
 - Every setting in [src/xdfdet/config.py](src/xdfdet/config.py), taken from the original training notebooks.
 - [scripts/make_figures.py](scripts/make_figures.py) draws the method figures, and [scripts/convert_checkpoints.py](scripts/convert_checkpoints.py) shows how each Colab checkpoint became a release file.
-- [23 tests](tests/) that run on a CPU without the dataset.
+- A [test suite](tests/) that runs on a CPU without the dataset.
 
 ## Quick start
 
