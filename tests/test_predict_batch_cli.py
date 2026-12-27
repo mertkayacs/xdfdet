@@ -33,14 +33,16 @@ def prediction_stubs(monkeypatch):
     monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(
         load_model=load_model, video_score=video_score, frame_probabilities=frame_probabilities,
     ))
+    gradcam_calls = []
     monkeypatch.setitem(sys.modules, "xdfdet.explain", SimpleNamespace(
-        video_gradcam=lambda model, seq: None,
+        video_gradcam=lambda model, seq, target="auto": gradcam_calls.append(target),
         overlay=lambda frame, cam: frame,
         region_scores=lambda cam, points: {},
     ))
     monkeypatch.setitem(sys.modules, "xdfdet.landmarks", SimpleNamespace(
         landmarks=lambda frame: None,
     ))
+    load_model.gradcam_calls = gradcam_calls
     return load_model, video_score, model
 
 
@@ -61,6 +63,26 @@ def test_predict_single_preserves_json(tmp_path, capsys, prediction_stubs):
     assert cam.is_file()
     load_model.assert_called_once_with(cli.DEFAULT_MODEL)
     assert video_score.call_args.args[0] is model
+    assert load_model.gradcam_calls == ["auto"]
+
+
+def test_predict_gradcam_target_single_batch_and_requires_gradcam(tmp_path, capsys, prediction_stubs):
+    load_model, _, _ = prediction_stubs
+    first = touch(tmp_path / "one.mp4")
+    second = touch(tmp_path / "two.mp4")
+    cam = tmp_path / "fake.png"
+    cli.main(["predict", first, "--gradcam", str(cam), "--gradcam-target", "fake"])
+    assert load_model.gradcam_calls == ["fake"]
+
+    load_model.gradcam_calls.clear()
+    cam_dir = tmp_path / "cams"
+    cli.main(["predict", first, second, "--gradcam", str(cam_dir), "--gradcam-target", "real"])
+    assert load_model.gradcam_calls == ["real", "real"]
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", first, "--gradcam-target", "fake"])
+    assert exc.value.code == 2
+    assert "--gradcam-target requires --gradcam" in capsys.readouterr().err
 
 
 def test_predict_single_out_matches_stdout(tmp_path, capsys, prediction_stubs):
