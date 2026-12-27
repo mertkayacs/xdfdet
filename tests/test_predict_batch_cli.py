@@ -29,17 +29,20 @@ def prediction_stubs(monkeypatch):
 
     monkeypatch.setattr(video, "crop_faces", crop_faces)
     monkeypatch.setitem(sys.modules, "tensorflow.errors", SimpleNamespace(OpError=InferenceError))
+    frame_probabilities = Mock(return_value=np.array([0.5, 0.75, 0.62504], dtype=np.float32))
     monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(
-        load_model=load_model, video_score=video_score,
+        load_model=load_model, video_score=video_score, frame_probabilities=frame_probabilities,
     ))
+    gradcam_calls = []
     monkeypatch.setitem(sys.modules, "xdfdet.explain", SimpleNamespace(
-        video_gradcam=lambda model, seq: None,
+        video_gradcam=lambda model, seq, target="auto": gradcam_calls.append(target),
         overlay=lambda frame, cam: frame,
         region_scores=lambda cam, points: {},
     ))
     monkeypatch.setitem(sys.modules, "xdfdet.landmarks", SimpleNamespace(
         landmarks=lambda frame: None,
     ))
+    load_model.gradcam_calls = gradcam_calls
     return load_model, video_score, model
 
 
@@ -60,6 +63,26 @@ def test_predict_single_preserves_json(tmp_path, capsys, prediction_stubs):
     assert cam.is_file()
     load_model.assert_called_once_with(cli.DEFAULT_MODEL)
     assert video_score.call_args.args[0] is model
+    assert load_model.gradcam_calls == ["auto"]
+
+
+def test_predict_gradcam_target_single_batch_and_requires_gradcam(tmp_path, capsys, prediction_stubs):
+    load_model, _, _ = prediction_stubs
+    first = touch(tmp_path / "one.mp4")
+    second = touch(tmp_path / "two.mp4")
+    cam = tmp_path / "fake.png"
+    cli.main(["predict", first, "--gradcam", str(cam), "--gradcam-target", "fake"])
+    assert load_model.gradcam_calls == ["fake"]
+
+    load_model.gradcam_calls.clear()
+    cam_dir = tmp_path / "cams"
+    cli.main(["predict", first, second, "--gradcam", str(cam_dir), "--gradcam-target", "real"])
+    assert load_model.gradcam_calls == ["real", "real"]
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", first, "--gradcam-target", "fake"])
+    assert exc.value.code == 2
+    assert "--gradcam-target requires --gradcam" in capsys.readouterr().err
 
 
 def test_predict_single_out_matches_stdout(tmp_path, capsys, prediction_stubs):
@@ -273,3 +296,33 @@ def test_predict_batch_continues_after_inference_error(tmp_path, capsys, predict
     assert rows[0]["error"] == "inference failed"
     assert rows[1]["verdict"] == "real"
     load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+
+
+def test_predict_frame_scores_keeps_input_order(tmp_path, capsys, prediction_stubs):
+    _, video_score, _ = prediction_stubs
+    path = touch(tmp_path / "clip.mp4")
+    cli.main(["predict", path, "--frame-scores"])
+    out = json.loads(capsys.readouterr().out)
+    assert out["frame_probabilities"] == [0.5, 0.75, 0.625]
+    assert out["real_probability"] == 0.625 and out["verdict"] == "real"
+    video_score.assert_not_called()
+
+
+def test_predict_batch_frame_scores_adds_the_field_to_each_row(tmp_path, capsys, prediction_stubs):
+    paths = [touch(tmp_path / "a.mp4"), touch(tmp_path / "b.mp4")]
+    cli.main(["predict", *paths, "--frame-scores"])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["frame_probabilities"] for row in rows] == [[0.5, 0.75, 0.625]] * 2
+
+
+def test_predict_out_existing_directory_exits_1_without_traceback(tmp_path, capsys, prediction_stubs):
+    clip = touch(tmp_path / "clip.mp4")
+    out_dir = tmp_path / "existing_dir"
+    out_dir.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", clip, "--out", str(out_dir)])
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "predict:" in err
+    assert str(out_dir) in err
+    assert "Traceback" not in err

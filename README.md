@@ -113,7 +113,7 @@ In high-stakes settings, a detector's verdict helps only when someone can check 
 
 **Detection**
 
-- `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, a heatmap plus eight region scores when dlib finds 68 landmarks on the middle sampled frame.
+- `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, a heatmap plus eight region scores when dlib finds 68 landmarks on the middle sampled frame. `--frame-scores` adds `frame_probabilities`, the probability for each of the 12 sampled frames in order; `real_probability` is their mean.
 - Batch prediction accepts several videos or a directory, reuses one model and emits one JSON object per video.
 - MTCNN face detection with eye alignment, 32 evenly spaced frames cropped to 224 x 224, and 12 of them per model input. The video score is the mean of the frame scores.
 - Eight released EfficientNet-B4 checkpoints, chosen with `--model`, or a `.keras` file from `xdfdet train`.
@@ -191,11 +191,25 @@ Directories are searched recursively for `.mp4`, `.mov`, `.avi` and `.mkv` files
 
 In Python, `xdfdet.RELEASED` lists the eight model names. Each model takes 12 face crops shaped `(batch, 12, 224, 224, 3)` and returns per-frame real probabilities shaped `(batch, 12, 1)`; their mean is the video score.
 
+To score one video from Python, crop the faces, take the same 12 frames the CLI uses, normalize them and pass the sequence to `video_score`:
+
 ```python
+import numpy as np
+
 import xdfdet
+from xdfdet.model import video_score
+from xdfdet.video import crop_faces, frame_indices, normalize
+
+crops = crop_faces("video.mp4")  # aligned 224x224 RGB face crops
+frames = [crops[i] for i in frame_indices(len(crops))]
+seq = np.stack([normalize(f) for f in frames])  # shape (12, 224, 224, 3), ImageNet-normalized
 
 model = xdfdet.load_model("aug-cutout-black")
+score = video_score(model, seq)
+print(f"real probability: {score:.3f}")
 ```
+
+`score` is a float from 0 to 1: the mean real probability across the 12 frames, the same number `xdfdet predict` prints. Skipping `normalize` gives wrong scores, because the released weights were trained on ImageNet-normalized frames.
 
 ### Requirements
 
