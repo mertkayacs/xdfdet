@@ -117,6 +117,14 @@ def cmd_predict(args):
             videos.extend(str(p) for p in _video_files(path))
         else:
             videos.append(name)
+    seen = set()
+    unique_videos = []
+    for name in videos:
+        key = os.path.normcase(os.path.abspath(name))
+        if key not in seen:
+            seen.add(key)
+            unique_videos.append(name)
+    videos = unique_videos
     if not videos:
         raise ValueError("no videos found in the supplied directories")
 
