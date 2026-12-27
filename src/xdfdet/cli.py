@@ -51,7 +51,7 @@ def _splits(args):
     return split_pairs(pairs, seed=args.seed)
 
 
-def _predict_video(video, model_name, gradcam, get_model, frame_scores=False):
+def _predict_video(video, model_name, gradcam, get_model, frame_scores=False, gradcam_target="auto"):
     import numpy as np
 
     from .explain import overlay, region_scores, video_gradcam
@@ -77,7 +77,7 @@ def _predict_video(video, model_name, gradcam, get_model, frame_scores=False):
         out["frame_probabilities"] = [round(float(p), 4) for p in probs]
     if gradcam:
         import cv2
-        cam = video_gradcam(model, seq)
+        cam = video_gradcam(model, seq, target=gradcam_target)
         mid = frames[len(frames) // 2]
         out_path = Path(gradcam)
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,7 +110,8 @@ def cmd_predict(args):
     if len(paths) == 1 and not paths[0].is_dir():
         try:
             result = _predict_video(args.video[0], args.model, args.gradcam,
-                                    lambda: load_model(args.model), args.frame_scores)
+                                    lambda: load_model(args.model), args.frame_scores,
+                                    args.gradcam_target or "auto")
         except (RuntimeError, cv2.error, OpError) as err:
             print(f"predict: {err}", file=sys.stderr)
             raise SystemExit(1)
@@ -147,7 +148,8 @@ def cmd_predict(args):
         for i, name in enumerate(videos, 1):
             gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
             try:
-                result = _predict_video(name, args.model, gradcam, lambda: model, args.frame_scores)
+                result = _predict_video(name, args.model, gradcam, lambda: model, args.frame_scores,
+                                        args.gradcam_target or "auto")
             except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
                 # An input or inference failure must not stop the remaining predictions.
                 result = {"video": name, "model": args.model, "error": str(err)}
@@ -238,6 +240,8 @@ def main(argv=None):
     s.add_argument("video", nargs="+", help="video paths or directories")
     s.add_argument("--model", default=DEFAULT_MODEL, help=models)
     s.add_argument("--gradcam", metavar="PATH", help="PNG for one video; directory for a batch")
+    s.add_argument("--gradcam-target", choices=("auto", "real", "fake"), default=None,
+                   help="class explained by Grad-CAM (requires --gradcam; default: auto)")
     s.add_argument("--out", metavar="PATH", help="write JSON for one video or JSON Lines for a batch instead of stdout")
     s.add_argument("--frame-scores", action="store_true",
                    help="add frame_probabilities, the real-probability of each sampled frame in order")
@@ -273,6 +277,8 @@ def main(argv=None):
             s.add_argument("--out", help="write JSON here instead of stdout")
 
     args = p.parse_args(argv)
+    if args.command == "predict" and args.gradcam_target is not None and not args.gradcam:
+        p.error("--gradcam-target requires --gradcam")
     try:
         args.func(args)
     except VideoNotFound as err:

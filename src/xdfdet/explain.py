@@ -49,9 +49,9 @@ def gradcam(model, frame, target="auto"):
     return cam.astype(np.float32)
 
 
-def video_gradcam(model, frames, indices=GRADCAM_FRAMES):
+def video_gradcam(model, frames, indices=GRADCAM_FRAMES, target="auto"):
     """Mean Grad-CAM over a few frames of a normalized sequence, rescaled to [0, 1]."""
-    cam = np.mean([gradcam(model, frames[min(i, len(frames) - 1)]) for i in indices], axis=0)
+    cam = np.mean([gradcam(model, frames[min(i, len(frames) - 1)], target=target) for i in indices], axis=0)
     return cam / cam.max() if cam.max() > 0 else cam
 
 
