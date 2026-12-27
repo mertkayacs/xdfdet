@@ -126,6 +126,27 @@ def test_predict_batch_keeps_order_and_continues_after_errors(tmp_path, capsys, 
     assert all(call.args[0] is model for call in video_score.call_args_list)
 
 
+def test_predict_batch_skips_overlapping_directories(tmp_path, capsys, prediction_stubs):
+    _, video_score, _ = prediction_stubs
+    source = tmp_path / "clips"
+    first = touch(source / "a.mp4")
+    second = touch(source / "sub" / "b.mp4")
+    cli.main(["predict", str(source), str(source / "sub")])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["video"] for row in rows] == [first, second]
+    assert video_score.call_count == 2
+
+
+def test_predict_batch_skips_repeated_paths_in_first_occurrence_order(tmp_path, capsys, prediction_stubs):
+    _, video_score, _ = prediction_stubs
+    first = touch(tmp_path / "z.mp4")
+    second = touch(tmp_path / "a.mp4")
+    cli.main(["predict", first, second, first])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["video"] for row in rows] == [first, second]
+    assert video_score.call_count == 2
+
+
 def test_predict_folder_and_distinct_gradcam_paths(tmp_path, capsys, prediction_stubs):
     load_model, _, _ = prediction_stubs
     source = tmp_path / "clips"
