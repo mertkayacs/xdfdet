@@ -51,7 +51,7 @@ def _splits(args):
     return split_pairs(pairs, seed=args.seed)
 
 
-def _predict_video(video, model_name, gradcam, get_model):
+def _predict_video(video, model_name, gradcam, get_model, frame_scores=False):
     import numpy as np
 
     from .explain import overlay, region_scores, video_gradcam
@@ -65,9 +65,16 @@ def _predict_video(video, model_name, gradcam, get_model):
     frames = [crops[i] for i in frame_indices(len(crops))]
     seq = np.stack([normalize(f) for f in frames])
     model = get_model()
-    score = video_score(model, seq)
+    if frame_scores:
+        from .model import frame_probabilities
+        probs = frame_probabilities(model, seq)
+        score = float(probs.mean())
+    else:
+        score = video_score(model, seq)
     out = {"video": str(video), "model": model_name, "real_probability": round(score, 4),
            "verdict": "real" if score >= 0.5 else "fake"}
+    if frame_scores:
+        out["frame_probabilities"] = [round(float(p), 4) for p in probs]
     if gradcam:
         import cv2
         cam = video_gradcam(model, seq)
@@ -103,7 +110,7 @@ def cmd_predict(args):
     if len(paths) == 1 and not paths[0].is_dir():
         try:
             result = _predict_video(args.video[0], args.model, args.gradcam,
-                                    lambda: load_model(args.model))
+                                    lambda: load_model(args.model), args.frame_scores)
         except (RuntimeError, cv2.error, OpError) as err:
             print(f"predict: {err}", file=sys.stderr)
             raise SystemExit(1)
@@ -140,7 +147,7 @@ def cmd_predict(args):
         for i, name in enumerate(videos, 1):
             gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
             try:
-                result = _predict_video(name, args.model, gradcam, lambda: model)
+                result = _predict_video(name, args.model, gradcam, lambda: model, args.frame_scores)
             except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
                 # An input or inference failure must not stop the remaining predictions.
                 result = {"video": name, "model": args.model, "error": str(err)}
@@ -232,6 +239,8 @@ def main(argv=None):
     s.add_argument("--model", default=DEFAULT_MODEL, help=models)
     s.add_argument("--gradcam", metavar="PATH", help="PNG for one video; directory for a batch")
     s.add_argument("--out", metavar="PATH", help="write JSON for one video or JSON Lines for a batch instead of stdout")
+    s.add_argument("--frame-scores", action="store_true",
+                   help="add frame_probabilities, the real-probability of each sampled frame in order")
     s.set_defaults(func=cmd_predict)
 
     s = sub.add_parser("crop", help=f"MTCNN face crops ({CROP_FRAMES} frames by default, 224x224) for a video tree")

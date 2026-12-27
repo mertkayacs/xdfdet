@@ -108,3 +108,11 @@ def load_model(name_or_path, mixed_precision=False):
 def video_score(model, frames):
     """Mean real-probability over the frames of one normalized sequence of shape (T, H, W, 3)."""
     return float(model.predict(frames[None], verbose=0).mean())
+
+
+def frame_probabilities(model, frames):
+    """Real-probability of each frame of one normalized sequence of shape (T, H, W, 3), in input order.
+
+    `video_score` is the mean of these values.
+    """
+    return model.predict(frames[None], verbose=0).reshape(-1)
