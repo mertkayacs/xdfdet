@@ -113,7 +113,7 @@ In high-stakes settings, a detector's verdict helps only when someone can check 
 
 **Detection**
 
-- `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, eight region scores and a heatmap.
+- `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, a heatmap plus eight region scores when dlib finds 68 landmarks on the middle sampled frame.
 - Batch prediction accepts several videos or a directory, reuses one model and emits one JSON object per video.
 - MTCNN face detection with eye alignment, 32 evenly spaced frames cropped to 224 x 224, and 12 of them per model input. The video score is the mean of the frame scores.
 - Eight released EfficientNet-B4 checkpoints, chosen with `--model`, or a `.keras` file from `xdfdet train`.
@@ -168,6 +168,8 @@ The first run downloads the default `aug-cutout-black` model (72 MB) from Huggin
 ```
 
 Scores of 0.5 or higher read as real. Region values are mean Grad-CAM activation from 0 to 100. Grad-CAM shows which image regions influence a prediction; it cannot prove that a video is authentic or explain how it was manipulated.
+
+The heatmap is always written, but `regions` is optional. It appears only when dlib finds 68 landmarks on the middle sampled frame. If MTCNN crops a face that dlib does not recognize, the JSON still has `real_probability`, `verdict` and `gradcam` and simply leaves out `regions`; the prediction itself is valid.
 
 When using `--model checkpoint.keras`, the local file must be a Keras ZIP archive containing `model.weights.h5`. If the archive is invalid or the weights are missing, the CLI reports the checkpoint path.
 
@@ -297,7 +299,7 @@ Presented at UBMK 2026 in Istanbul and published in IEEE Xplore. Please cite the
 <details>
 <summary><b>Can I run a detector on my own video?</b></summary>
 
-Yes. Install the package and run `xdfdet predict video.mp4 --gradcam cam.png` with Python 3.11 to 3.13. It prints the probability that the video is real, a verdict and the region scores, and saves the heatmap. Prediction runs on a CPU and needs no training data.
+Yes. Install the package and run `xdfdet predict video.mp4 --gradcam cam.png` with Python 3.11 to 3.13. It prints the probability that the video is real and a verdict, and saves the heatmap. The region scores are added when dlib finds 68 landmarks on the middle sampled frame; without them the output has no `regions` field, and the prediction is still complete. Prediction runs on a CPU and needs no training data.
 </details>
 
 <details>
