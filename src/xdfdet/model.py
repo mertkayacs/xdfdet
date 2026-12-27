@@ -100,9 +100,14 @@ def load_model(name_or_path, mixed_precision=False):
             f"model file not found: {name_or_path!s}. "
             f"Released model names: {released}"
         )
-    if mixed_precision:
-        keras.mixed_precision.set_global_policy("mixed_float16")
-    return load_weights(build_model(backbone_weights=None, **kwargs), path)
+    previous_policy = keras.mixed_precision.global_policy()
+    try:
+        if mixed_precision:
+            keras.mixed_precision.set_global_policy("mixed_float16")
+        return load_weights(build_model(backbone_weights=None, **kwargs), path)
+    finally:
+        # The policy is process-wide: give the caller back the one they had.
+        keras.mixed_precision.set_global_policy(previous_policy)
 
 
 def video_score(model, frames):

@@ -11,6 +11,16 @@ from .model import build_model, video_loss
 def train(name, train_pairs, val_pairs, out_path, epochs=EPOCHS):
     """Train configuration `name` and save the best weights (lowest val loss) to `out_path`."""
     config = CONFIGS[name]
+    previous_policy = keras.mixed_precision.global_policy()
+    try:
+        return _train(name, config, train_pairs, val_pairs, out_path, epochs)
+    finally:
+        # The policy is process-wide: give the caller back the one they had,
+        # whether training succeeded or failed.
+        keras.mixed_precision.set_global_policy(previous_policy)
+
+
+def _train(name, config, train_pairs, val_pairs, out_path, epochs):
     if tf.config.list_physical_devices("GPU"):
         keras.mixed_precision.set_global_policy("mixed_float16")
     model = build_model(dropout=config.dropout)
