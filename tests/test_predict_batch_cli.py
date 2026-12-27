@@ -29,8 +29,9 @@ def prediction_stubs(monkeypatch):
 
     monkeypatch.setattr(video, "crop_faces", crop_faces)
     monkeypatch.setitem(sys.modules, "tensorflow.errors", SimpleNamespace(OpError=InferenceError))
+    frame_probabilities = Mock(return_value=np.array([0.5, 0.75, 0.62504], dtype=np.float32))
     monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(
-        load_model=load_model, video_score=video_score,
+        load_model=load_model, video_score=video_score, frame_probabilities=frame_probabilities,
     ))
     monkeypatch.setitem(sys.modules, "xdfdet.explain", SimpleNamespace(
         video_gradcam=lambda model, seq: None,
@@ -273,3 +274,20 @@ def test_predict_batch_continues_after_inference_error(tmp_path, capsys, predict
     assert rows[0]["error"] == "inference failed"
     assert rows[1]["verdict"] == "real"
     load_model.assert_called_once_with(cli.DEFAULT_MODEL)
+
+
+def test_predict_frame_scores_keeps_input_order(tmp_path, capsys, prediction_stubs):
+    _, video_score, _ = prediction_stubs
+    path = touch(tmp_path / "clip.mp4")
+    cli.main(["predict", path, "--frame-scores"])
+    out = json.loads(capsys.readouterr().out)
+    assert out["frame_probabilities"] == [0.5, 0.75, 0.625]
+    assert out["real_probability"] == 0.625 and out["verdict"] == "real"
+    video_score.assert_not_called()
+
+
+def test_predict_batch_frame_scores_adds_the_field_to_each_row(tmp_path, capsys, prediction_stubs):
+    paths = [touch(tmp_path / "a.mp4"), touch(tmp_path / "b.mp4")]
+    cli.main(["predict", *paths, "--frame-scores"])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["frame_probabilities"] for row in rows] == [[0.5, 0.75, 0.625]] * 2

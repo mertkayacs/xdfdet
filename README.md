@@ -113,7 +113,7 @@ In high-stakes settings, a detector's verdict helps only when someone can check 
 
 **Detection**
 
-- `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, eight region scores and a heatmap.
+- `xdfdet predict` scores one video and prints JSON: the probability that it is real, the verdict (real at 0.5 or higher) and, with `--gradcam`, eight region scores and a heatmap. `--frame-scores` adds `frame_probabilities`, the probability for each of the 12 sampled frames in order; `real_probability` is their mean.
 - Batch prediction accepts several videos or a directory, reuses one model and emits one JSON object per video.
 - MTCNN face detection with eye alignment, 32 evenly spaced frames cropped to 224 x 224, and 12 of them per model input. The video score is the mean of the frame scores.
 - Eight released EfficientNet-B4 checkpoints, chosen with `--model`, or a `.keras` file from `xdfdet train`.
