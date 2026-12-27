@@ -35,3 +35,25 @@ def test_analyze_json_output(tmp_path, monkeypatch, capsys, output):
         assert capsys.readouterr().out == ""
     load_model.assert_called_once_with("fixture")
     analyze.assert_called_once_with(model, test_split, max_per_case=3)
+
+
+def test_analyze_out_existing_directory_exits_1_without_traceback(tmp_path, monkeypatch, capsys):
+    from unittest.mock import MagicMock
+    model = object()
+    load_model = MagicMock(return_value=model)
+    analyze = MagicMock(return_value={"regions": {"nose": 12.5}})
+    spread = MagicMock(return_value=2.5)
+    monkeypatch.setattr(cli, "_splits", lambda args: ([], [], [("a.mp4", 0)]))
+    monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(load_model=load_model))
+    monkeypatch.setitem(sys.modules, "xdfdet.explain", SimpleNamespace(
+        analyze=analyze, spread_across_regions=spread,
+    ))
+    out_dir = tmp_path / "existing_dir"
+    out_dir.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["analyze", "--data", str(tmp_path), "--model", "fixture", "--out", str(out_dir)])
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "analyze:" in err
+    assert str(out_dir) in err
+    assert "Traceback" not in err

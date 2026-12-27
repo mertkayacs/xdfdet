@@ -291,3 +291,16 @@ def test_predict_batch_frame_scores_adds_the_field_to_each_row(tmp_path, capsys,
     cli.main(["predict", *paths, "--frame-scores"])
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert [row["frame_probabilities"] for row in rows] == [[0.5, 0.75, 0.625]] * 2
+
+
+def test_predict_out_existing_directory_exits_1_without_traceback(tmp_path, capsys, prediction_stubs):
+    clip = touch(tmp_path / "clip.mp4")
+    out_dir = tmp_path / "existing_dir"
+    out_dir.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", clip, "--out", str(out_dir)])
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "predict:" in err
+    assert str(out_dir) in err
+    assert "Traceback" not in err

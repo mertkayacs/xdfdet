@@ -278,10 +278,7 @@ def main(argv=None):
     except VideoNotFound as err:
         print(f"{args.command}: video not found: {err.path}", file=sys.stderr)
         raise SystemExit(1)
-    except FileNotFoundError as err:
-        print(f"{args.command}: {err}", file=sys.stderr)
-        raise SystemExit(1)
-    except ValueError as err:
+    except (OSError, ValueError) as err:
         print(f"{args.command}: {err}", file=sys.stderr)
         raise SystemExit(1)
 
