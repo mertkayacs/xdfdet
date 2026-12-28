@@ -33,6 +33,21 @@ def _positive_int(text):
     return value
 
 
+def _threshold(text):
+    try:
+        value = float(text)
+    except ValueError:
+        value = float("nan")
+    if not 0.0 <= value <= 1.0:  # also rejects nan and infinities
+        raise argparse.ArgumentTypeError(f"must be between 0 and 1, got {text!r}")
+    return value
+
+
+def _add_threshold(parser, help_text):
+    parser.add_argument("--threshold", type=_threshold, default=0.5, metavar="FLOAT",
+                        help=f"{help_text} (default: %(default)s)")
+
+
 def _splits(args):
     import inspect
 
@@ -51,7 +66,8 @@ def _splits(args):
     return split_pairs(pairs, seed=args.seed)
 
 
-def _predict_video(video, model_name, gradcam, get_model, frame_scores=False, gradcam_target="auto"):
+def _predict_video(video, model_name, gradcam, get_model, frame_scores=False,
+                   gradcam_target="auto", threshold=0.5):
     import numpy as np
 
     from .explain import overlay, region_scores, video_gradcam
@@ -72,7 +88,7 @@ def _predict_video(video, model_name, gradcam, get_model, frame_scores=False, gr
     else:
         score = video_score(model, seq)
     out = {"video": str(video), "model": model_name, "real_probability": round(score, 4),
-           "verdict": "real" if score >= 0.5 else "fake"}
+           "verdict": "real" if score >= threshold else "fake"}
     if frame_scores:
         out["frame_probabilities"] = [round(float(p), 4) for p in probs]
     if gradcam:
@@ -111,7 +127,7 @@ def cmd_predict(args):
         try:
             result = _predict_video(args.video[0], args.model, args.gradcam,
                                     lambda: load_model(args.model), args.frame_scores,
-                                    args.gradcam_target or "auto")
+                                    args.gradcam_target or "auto", args.threshold)
         except (RuntimeError, cv2.error, OpError) as err:
             print(f"predict: {err}", file=sys.stderr)
             raise SystemExit(1)
@@ -149,7 +165,7 @@ def cmd_predict(args):
             gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
             try:
                 result = _predict_video(name, args.model, gradcam, lambda: model, args.frame_scores,
-                                        args.gradcam_target or "auto")
+                                        args.gradcam_target or "auto", args.threshold)
             except (OSError, ValueError, RuntimeError, cv2.error, OpError) as err:
                 # An input or inference failure must not stop the remaining predictions.
                 result = {"video": name, "model": args.model, "error": str(err)}
@@ -205,7 +221,7 @@ def cmd_evaluate(args):
     from .model import load_model
     *_, test = _splits(args)
     labels, scores = score_pairs(load_model(args.model, mixed_precision=args.mixed_precision), test)
-    result = {k: round(float(v), 4) for k, v in metrics(labels, scores).items()}
+    result = {k: round(float(v), 4) for k, v in metrics(labels, scores, threshold=args.threshold).items()}
     if args.format == "csv":
         import csv
         writer = csv.DictWriter(sys.stdout, fieldnames=list(result), lineterminator="\n")
@@ -219,7 +235,7 @@ def cmd_analyze(args):
     from .explain import analyze, spread_across_regions
     from .model import load_model
     *_, test = _splits(args)
-    result = analyze(load_model(args.model), test, max_per_case=args.max_per_case)
+    result = analyze(load_model(args.model), test, max_per_case=args.max_per_case, threshold=args.threshold)
     result["spread_across_regions"] = spread_across_regions(result)
     text = json.dumps(result, indent=2)
     if args.out:
@@ -243,6 +259,7 @@ def main(argv=None):
     s.add_argument("--gradcam-target", choices=("auto", "real", "fake"), default=None,
                    help="class explained by Grad-CAM (requires --gradcam; default: auto)")
     s.add_argument("--out", metavar="PATH", help="write JSON for one video or JSON Lines for a batch instead of stdout")
+    _add_threshold(s, "real-probability cutoff for the verdict: real at or above it")
     s.add_argument("--frame-scores", action="store_true",
                    help="add frame_probabilities, the real-probability of each sampled frame in order")
     s.set_defaults(func=cmd_predict)
@@ -272,9 +289,11 @@ def main(argv=None):
                            help="print metrics as JSON (default) or CSV with a header")
             s.add_argument("--mixed-precision", action="store_true",
                            help="run in mixed float16 like the original runs (GPU)")
+            _add_threshold(s, "real-probability cutoff for F1 and accuracy: predicted real above it")
         if name == "analyze":
             s.add_argument("--max-per-case", type=int, default=50)
             s.add_argument("--out", help="write JSON here instead of stdout")
+            _add_threshold(s, "real-probability cutoff for the outcome buckets: predicted fake below it")
 
     args = p.parse_args(argv)
     if args.command == "predict" and args.gradcam_target is not None and not args.gradcam:
