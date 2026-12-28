@@ -50,6 +50,22 @@ def test_analyze_buckets_tp_tn_fp_fn_by_case_and_pair(monkeypatch):
     assert result["FN"] == {"n": 2, "mean": {"a": 70.0, "b": 0.0}, "std": {"a": 10.0, "b": 0.0}}  # f3,f4
 
 
+def test_analyze_threshold_moves_videos_between_buckets(monkeypatch):
+    pairs = [("r1", "f1")]
+    scores = {"n:r:r1": 0.625, "n:f:f1": 0.625}
+    _setup(monkeypatch, scores=scores, region_rows={
+        "n:r:r1": {"a": 1.0, "b": 0.0}, "n:f:f1": {"a": 1.0, "b": 0.0},
+    })
+    default = analyze(object(), pairs)
+    assert (default["TN"]["n"], default["FN"]["n"]) == (1, 1)
+    raised = analyze(object(), pairs, threshold=0.7)
+    assert (raised["FP"]["n"], raised["TP"]["n"]) == (1, 1)
+    boundary = analyze(object(), pairs, threshold=0.625)
+    assert {case: boundary[case]["n"] for case in boundary} == {
+        case: default[case]["n"] for case in default
+    }
+
+
 def test_analyze_omits_rows_without_landmarks(monkeypatch):
     pairs = [("r1", "f1"), ("r2", "f2")]
     scores = {"n:r:r1": 0.9, "n:f:f1": 0.9, "n:r:r2": 0.9, "n:f:f2": 0.9}  # all TN
