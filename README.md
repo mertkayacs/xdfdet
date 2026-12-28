@@ -167,7 +167,7 @@ The first run downloads the default `aug-cutout-black` model (72 MB) from Huggin
 }
 ```
 
-Scores of 0.5 or higher read as real. Region values are mean Grad-CAM activation from 0 to 100. Grad-CAM shows which image regions influence a prediction; it cannot prove that a video is authentic or explain how it was manipulated.
+Scores of 0.5 or higher read as real by default; pass `--threshold FLOAT` (between 0 and 1) to `predict`, `evaluate` or `analyze` to use a different cutoff. Region values are mean Grad-CAM activation from 0 to 100. Grad-CAM shows which image regions influence a prediction; it cannot prove that a video is authentic or explain how it was manipulated.
 
 When using `--model checkpoint.keras`, the local file must be a Keras ZIP archive containing `model.weights.h5`. If the archive is invalid or the weights are missing, the CLI reports the checkpoint path.
 
