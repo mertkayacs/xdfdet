@@ -2,6 +2,7 @@
 
 import bz2
 import hashlib
+import http.client
 import os
 import urllib.request
 from functools import lru_cache
@@ -18,6 +19,9 @@ PREDICTOR_MIRROR_URL = (
 PREDICTOR_URLS = (PREDICTOR_URL, PREDICTOR_MIRROR_URL)
 # SHA-256 of the decompressed model, so neither source can hand over another file.
 PREDICTOR_SHA256 = "fbdc2cb80eb9aa7a758672cbfdda32ba6300efe9b6e6c7a299ff7e736b11b92f"
+# Seconds to wait on a source, so one that accepts the connection and sends
+# nothing cannot hang the download.
+DOWNLOAD_TIMEOUT = 60
 
 # Index ranges of the 68-point scheme. Left/right follow dlib's numbering.
 REGIONS = {
@@ -61,9 +65,11 @@ def predictor_path():
 def _download_predictor(url):
     """The decompressed model from one source, or None and the reason it failed."""
     try:
-        with urllib.request.urlopen(url) as r:
+        with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT) as r:
             data = r.read()
-    except OSError as exc:
+    # HTTPException covers a connection that drops halfway (IncompleteRead),
+    # which is not an OSError.
+    except (OSError, http.client.HTTPException) as exc:
         return None, f"download failed ({exc})"
     if not data.startswith(b"BZh"):
         return None, "not a bz2 file"
