@@ -14,6 +14,10 @@ requires-python = ">=3.11,<3.14"
 # Keras 3.15.1 has the Keras security fixes. load_model builds the architecture in code and reads only the weights.
 dependencies = [
     "tensorflow==2.21.0",
+    # TensorFlow 2.21.0 fails to import with NumPy 2.6.0 on Python 3.12/3.13
+    # ("AttributeError: 'builtin_function_or_method' object has no attribute '_tf_api_names'").
+    # Remove this cap once a TensorFlow release supports NumPy 2.6+.
+    "numpy>=1.26,<2.6",
     "keras==3.15.1",
     "albumentations==1.4.24",
     "albucore==0.0.23",
