@@ -121,3 +121,19 @@ def test_write_video_releases_unopened_writer(tmp_path, monkeypatch):
     assert str(target) in str(exc.value)
     writer.release.assert_called_once_with()
     writer.write.assert_not_called()
+
+def test_read_pair_raises_when_real_or_fake_clip_unreadable(tmp_path):
+    from xdfdet.video import VideoUnreadable
+
+    good = tmp_path / "good.mp4"
+    write_clip(good, [np.full((32, 32, 3), 120, np.uint8)] * 6)
+    bad = tmp_path / "corrupt.mp4"
+    bad.write_bytes(b"not a video")
+
+    with pytest.raises(VideoUnreadable) as exc_real:
+        read_pair(bad, good, count=4, step=1, size=16)
+    assert str(bad) in str(exc_real.value)
+
+    with pytest.raises(VideoUnreadable) as exc_fake:
+        read_pair(good, bad, count=4, step=1, size=16)
+    assert str(bad) in str(exc_fake.value)

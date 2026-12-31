@@ -120,6 +120,22 @@ def test_backbone_keeps_the_imagenet_input_scaling():
     assert np.allclose(backbone.layers[i + 1].scale, 1 / np.sqrt([0.229, 0.224, 0.225]))
 
 
+def test_video_gradcam_forwards_target(monkeypatch):
+    from xdfdet import explain
+
+    seen = []
+
+    def stub_gradcam(model, frame, target="auto"):
+        seen.append((int(frame[0, 0, 0]), target))
+        return np.ones((4, 4), dtype=np.float32)
+
+    monkeypatch.setattr(explain, "gradcam", stub_gradcam)
+    frames = [np.full((4, 4, 3), i, dtype=np.float32) for i in range(10)]
+    cam = explain.video_gradcam(object(), frames, target="fake")
+    assert cam.shape == (4, 4)
+    assert seen == [(i, "fake") for i in explain.GRADCAM_FRAMES]
+
+
 def test_lost_checkpoint_is_reported():
     with pytest.raises(ValueError, match="aug-intense"):
         load_model("aug-intense")

@@ -66,6 +66,14 @@ def read_pair(real_path, fake_path, count=SEQ_LEN, step=2, size=IMG_SIZE):
     real, fake = _read(cap_r, idx, size), _read(cap_f, idx, size)
     cap_r.release(), cap_f.release()
     both = [(r, f) if r is not None and f is not None else (None, None) for r, f in zip(real, fake)]
+    if not any(r is not None for r, _ in both):
+        unreadable = []
+        if not any(r is not None for r in real):
+            unreadable.append(str(real_path))
+        if not any(f is not None for f in fake):
+            unreadable.append(str(fake_path))
+        paths = ", ".join(unreadable) if unreadable else f"{real_path}, {fake_path}"
+        raise VideoUnreadable(f"could not read aligned frames from {paths}")
     return _fill_gaps([r for r, _ in both], size), _fill_gaps([f for _, f in both], size)
 
 
