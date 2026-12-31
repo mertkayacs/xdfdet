@@ -34,7 +34,24 @@ def test_analyze_json_output(tmp_path, monkeypatch, capsys, output):
         assert json.loads(target.read_text()) == expected
         assert capsys.readouterr().out == ""
     load_model.assert_called_once_with("fixture")
-    analyze.assert_called_once_with(model, test_split, max_per_case=3)
+    analyze.assert_called_once_with(model, test_split, max_per_case=3, threshold=0.5)
+
+
+def test_analyze_threshold_is_forwarded(tmp_path, monkeypatch, capsys):
+    model = object()
+    test_split = [("real.mp4", "fake.mp4")]
+    analyze = Mock(return_value={"regions": {}})
+    monkeypatch.setattr(cli, "_splits", lambda args: ([], [], test_split))
+    monkeypatch.setitem(sys.modules, "xdfdet.model", SimpleNamespace(
+        load_model=Mock(return_value=model),
+    ))
+    monkeypatch.setitem(sys.modules, "xdfdet.explain", SimpleNamespace(
+        analyze=analyze, spread_across_regions=Mock(return_value=0.0),
+    ))
+    cli.main(["analyze", "--data", str(tmp_path), "--max-per-case", "3",
+              "--threshold", "0.7"])
+    capsys.readouterr()
+    analyze.assert_called_once_with(model, test_split, max_per_case=3, threshold=0.7)
 
 
 def test_analyze_out_existing_directory_exits_1_without_traceback(tmp_path, monkeypatch, capsys):

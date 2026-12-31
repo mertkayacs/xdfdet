@@ -46,6 +46,27 @@ def test_predict_missing_video_reports_cleanly(tmp_path, capsys):
     assert "Traceback" not in err
 
 
+@pytest.mark.parametrize("command", ["predict", "evaluate", "analyze"])
+@pytest.mark.parametrize("value", ["-0.1", "1.1", "nan", "inf", "-inf", "abc"])
+def test_invalid_threshold_is_argparse_error(command, value, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main([command, "--threshold", value])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "--threshold" in err
+    assert "Traceback" not in err
+
+
+@pytest.mark.parametrize("command", ["predict", "evaluate", "analyze"])
+def test_help_lists_threshold(command, capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "200")
+    with pytest.raises(SystemExit) as exc:
+        main([command, "--help"])
+    assert exc.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "--threshold FLOAT" in help_text
+
+
 def test_predict_unreadable_video_reports_cleanly(tmp_path, capsys):
     bad = tmp_path / "bad.mp4"
     bad.write_bytes(b"this is not a video")

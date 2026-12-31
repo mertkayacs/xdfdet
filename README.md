@@ -167,7 +167,7 @@ The first run downloads the default `aug-cutout-black` model (72 MB) from Huggin
 }
 ```
 
-Scores of 0.5 or higher read as real. Region values are mean Grad-CAM activation from 0 to 100. Grad-CAM shows which image regions influence a prediction; it cannot prove that a video is authentic or explain how it was manipulated.
+Scores of 0.5 or higher read as real by default; pass `--threshold FLOAT` (between 0 and 1) to `predict`, `evaluate` or `analyze` to use a different cutoff. Region values are mean Grad-CAM activation from 0 to 100. Grad-CAM shows which image regions influence a prediction; it cannot prove that a video is authentic or explain how it was manipulated.
 
 The heatmap is always written, but `regions` is optional. It appears only when dlib finds 68 landmarks on the middle sampled frame. If MTCNN crops a face that dlib does not recognize, the JSON still has `real_probability`, `verdict` and `gradcam` and simply leaves out `regions`; the prediction itself is valid.
 

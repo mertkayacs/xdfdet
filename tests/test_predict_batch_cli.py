@@ -85,6 +85,18 @@ def test_predict_gradcam_target_single_batch_and_requires_gradcam(tmp_path, caps
     assert "--gradcam-target requires --gradcam" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("threshold, verdict", [
+    (0, "real"), (0.625, "real"), (0.7, "fake"), (1, "fake"),
+])
+def test_predict_threshold_verdict(tmp_path, capsys, prediction_stubs, threshold, verdict):
+    paths = [touch(tmp_path / name) for name in ("a.mp4", "b.mp4")]
+    cli.main(["predict", paths[0], "--threshold", str(threshold)])
+    assert json.loads(capsys.readouterr().out)["verdict"] == verdict
+    cli.main(["predict", *paths, "--threshold", str(threshold)])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["verdict"] for row in rows] == [verdict, verdict]
+
+
 def test_predict_single_out_matches_stdout(tmp_path, capsys, prediction_stubs):
     path = touch(tmp_path / "clip.mp4")
     target = tmp_path / "results" / "prediction.json"

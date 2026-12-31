@@ -82,7 +82,7 @@ def case_of(label, score, threshold=0.5):
         (fake, predicted_fake)]
 
 
-def analyze(model, pairs, max_per_case=50, seed=0, step=TRAIN_FRAME_STEP):
+def analyze(model, pairs, max_per_case=50, seed=0, step=TRAIN_FRAME_STEP, threshold=0.5):
     """Region scores for up to `max_per_case` test videos of each outcome.
 
     Frames are sampled as in training (the original analysis read the test set through
@@ -97,7 +97,7 @@ def analyze(model, pairs, max_per_case=50, seed=0, step=TRAIN_FRAME_STEP):
     by_case = {c: [] for c in CASES}
     for pair in pairs:
         for label, seq in sequences(*pair).items():
-            by_case[case_of(label, video_score(model, seq))].append((pair, label))
+            by_case[case_of(label, video_score(model, seq), threshold=threshold)].append((pair, label))
     rng, result = random.Random(seed), {}
     for case, items in by_case.items():
         items = rng.sample(items, max_per_case) if len(items) > max_per_case else items
