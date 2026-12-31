@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.3.0](https://github.com/mertkayacs/xdfdet/compare/v1.2.0...v1.3.0) (2026-12-31)
+
+
+### Features
+
+* **cli:** add --frame-scores to predict ([#95](https://github.com/mertkayacs/xdfdet/issues/95)) ([bcdc78b](https://github.com/mertkayacs/xdfdet/commit/bcdc78b54247a83c369787385144e76123ba048d))
+* **cli:** add --threshold to predict, evaluate and analyze ([#104](https://github.com/mertkayacs/xdfdet/issues/104)) ([da46f09](https://github.com/mertkayacs/xdfdet/commit/da46f09d07a92b5d8f4db11a97fdc1bf2477a7e8))
+* **predict:** add --gradcam-target option ([#103](https://github.com/mertkayacs/xdfdet/issues/103)) ([cdac1d8](https://github.com/mertkayacs/xdfdet/commit/cdac1d8cf76af8b37f35316ce25bc6d13fe6bb8e)), closes [#58](https://github.com/mertkayacs/xdfdet/issues/58)
+
+
+### Bug Fixes
+
+* **cli:** deduplicate batch video inputs ([#92](https://github.com/mertkayacs/xdfdet/issues/92)) ([12ca799](https://github.com/mertkayacs/xdfdet/commit/12ca799cae48caca8668291a76dfe02023d719c1))
+* **cli:** report output-path OSError failures cleanly with exit 1 ([#100](https://github.com/mertkayacs/xdfdet/issues/100)) ([f87250c](https://github.com/mertkayacs/xdfdet/commit/f87250c1dc69ffb5e22c97f35a1cd92837d2de91)), closes [#99](https://github.com/mertkayacs/xdfdet/issues/99)
+* **landmarks:** fall back to the dlib-models mirror when dlib.net fails ([#90](https://github.com/mertkayacs/xdfdet/issues/90)) ([b64572d](https://github.com/mertkayacs/xdfdet/commit/b64572d4b25fba9c6c42dabb00768e9c50e261df))
+* **model:** restore the caller's Keras policy after loading or training ([#102](https://github.com/mertkayacs/xdfdet/issues/102)) ([5b4d620](https://github.com/mertkayacs/xdfdet/commit/5b4d62049549737bcd14805a5d78d7c60edb75ed)), closes [#65](https://github.com/mertkayacs/xdfdet/issues/65)
+* **video:** raise VideoUnreadable when paired clips yield no aligned frames ([#101](https://github.com/mertkayacs/xdfdet/issues/101)) ([584c44a](https://github.com/mertkayacs/xdfdet/commit/584c44a5c03219391d75a0ae2059fb8b76a570c5)), closes [#98](https://github.com/mertkayacs/xdfdet/issues/98)
+
+
+### Documentation
+
+* **quickstart:** say what the two models are ([#94](https://github.com/mertkayacs/xdfdet/issues/94)) ([dded129](https://github.com/mertkayacs/xdfdet/commit/dded1295aa3d1b4dd670f67647e5425ccfa4a146))
+* **readme:** add a complete Python video-scoring example ([#96](https://github.com/mertkayacs/xdfdet/issues/96)) ([853dca5](https://github.com/mertkayacs/xdfdet/commit/853dca53dd3f614c259eca2e3e149541143c0515))
+* **readme:** explain when Grad-CAM region scores are left out ([#97](https://github.com/mertkayacs/xdfdet/issues/97)) ([13ec485](https://github.com/mertkayacs/xdfdet/commit/13ec485abca7bfefbc82391ee75eee11cd9195c6)), closes [#75](https://github.com/mertkayacs/xdfdet/issues/75)
+
 ## [1.2.0](https://github.com/mertkayacs/xdfdet/compare/v1.1.2...v1.2.0) (2026-12-26)
 
 
