@@ -106,6 +106,16 @@ def _predict_video(video, model_name, gradcam, get_model, frame_scores=False,
     return out
 
 
+def _check_overlay_paths(path, overlays):
+    if path is None:
+        return
+    target = Path(path).resolve()
+    exists = target.exists()
+    for overlay in overlays:
+        if target == overlay.resolve() or (exists and overlay.exists() and target.samefile(overlay)):
+            raise ValueError("--out must not overwrite a --gradcam image")
+
+
 def _prediction_output(path, videos):
     if path is None:
         return nullcontext(sys.stdout)
@@ -124,6 +134,8 @@ def cmd_predict(args):
 
     paths = [Path(name) for name in args.video]
     if len(paths) == 1 and not paths[0].is_dir():
+        if args.gradcam:
+            _check_overlay_paths(args.out, [Path(args.gradcam)])
         try:
             result = _predict_video(args.video[0], args.model, args.gradcam,
                                     lambda: load_model(args.model), args.frame_scores,
@@ -152,17 +164,20 @@ def cmd_predict(args):
     if not videos:
         raise ValueError("no videos found in the supplied directories")
 
+    overlays = []
     gradcam_dir = Path(args.gradcam) if args.gradcam else None
     if gradcam_dir is not None:
         if gradcam_dir.exists() and not gradcam_dir.is_dir():
             raise ValueError("--gradcam must be a directory for batch prediction")
+        overlays = [gradcam_dir / f"{i:04d}-{Path(name).name}.png" for i, name in enumerate(videos, 1)]
+        _check_overlay_paths(args.out, overlays)
         gradcam_dir.mkdir(parents=True, exist_ok=True)
 
     model = load_model(args.model)
     failed = False
     with _prediction_output(args.out, videos) as output:
-        for i, name in enumerate(videos, 1):
-            gradcam = gradcam_dir / f"{i:04d}-{Path(name).name}.png" if gradcam_dir else None
+        for i, name in enumerate(videos):
+            gradcam = overlays[i] if overlays else None
             try:
                 result = _predict_video(name, args.model, gradcam, lambda: model, args.frame_scores,
                                         args.gradcam_target or "auto", args.threshold)

@@ -180,7 +180,7 @@ xdfdet predict first.mp4 second.mp4
 xdfdet predict clips/ --gradcam heatmaps/
 ```
 
-Use `--out` to save the same output to a file instead of printing it. Missing parent directories are created and an existing results file is replaced.
+Use `--out` to save the same output to a file instead of printing it. Missing parent directories are created and an existing results file is replaced. When using `--gradcam`, choose a different path for `--out`. Prediction stops before writing if the results file would overwrite an overlay, including a numbered image in a batch.
 
 ```sh
 xdfdet predict video.mp4 --out results/video.json

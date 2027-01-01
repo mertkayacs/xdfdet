@@ -338,3 +338,34 @@ def test_predict_out_existing_directory_exits_1_without_traceback(tmp_path, caps
     assert "predict:" in err
     assert str(out_dir) in err
     assert "Traceback" not in err
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_predict_rejects_json_at_overlay_path(tmp_path, capsys, prediction_stubs, batch):
+    load_model, _, _ = prediction_stubs
+    videos = [touch(tmp_path / "first.mp4")]
+    if batch:
+        videos.append(touch(tmp_path / "second.mp4"))
+    cam = tmp_path / "cams" if batch else tmp_path / "heatmap.png"
+    target = cam / "0002-second.mp4.png" if batch else cam
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", *videos, "--gradcam", str(cam), "--out", str(target)])
+    assert exc.value.code == 1
+    assert "--out" in capsys.readouterr().err
+    assert not target.exists()
+    load_model.assert_not_called()
+
+
+def test_predict_rejects_hard_link_to_overlay(tmp_path, capsys, prediction_stubs):
+    video_path = touch(tmp_path / "clip.mp4")
+    cam = tmp_path / "heatmap.png"
+    cam.write_bytes(b"previous image")
+    target = tmp_path / "report.json"
+    target.hardlink_to(cam)
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["predict", video_path, "--gradcam", str(cam), "--out", str(target)])
+    assert exc.value.code == 1
+    assert "--out" in capsys.readouterr().err
+    assert cam.read_bytes() == b"previous image"
